@@ -8,8 +8,17 @@
 
   <mat-card-content class="who-content">
 
-    <div class="who-banner">
-      <img src="assets/who-we-are.png" alt="Who we are banner" />
+  
+
+    <div class="who-video" aria-label="Who we are video">
+      <iframe
+        src="https://www.youtube.com/embed/VESXJZuZzN0"
+        title="Who we are"
+        loading="lazy"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        referrerpolicy="strict-origin-when-cross-origin"
+        allowfullscreen>
+      </iframe>
     </div>
 
     <p class="who-paragraph">
@@ -44,4 +53,5 @@
       {{ 'WHO_WE_ARE.CONTACT' | translate }} <a href="mailto:soporte@cuplarevolution.org">soporte@cuplarevolution.org</a>
     </p>
 
-</mat-card-content>
+  </mat-card-content>
+</mat-card>
