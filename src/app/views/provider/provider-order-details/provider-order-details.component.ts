@@ -1,5 +1,6 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DataService } from '../../../core/services/data.service';
 import { UserService } from '../../../core/services/user.service';
 import { UserProfileData } from '../../../model/user-profile-data.model';
@@ -32,6 +33,7 @@ export class ProviderOrderDetailsComponent implements OnInit {
   private userService = inject(UserService);
   private merchantOrdersService = inject(MerchantOrdersService);
   private snackbar = inject(MatSnackBar);
+  private sanitizer = inject(DomSanitizer);
 
   // Hold the order in a signal
   order = signal<MerchantOrder | null>(null);
@@ -99,6 +101,16 @@ export class ProviderOrderDetailsComponent implements OnInit {
     if (!muniId) return '—';
     const m = this.allMunicipalities.find(x => x.id === muniId);
     return m?.name ?? '—';
+  }
+
+  get safeMapUrl(): SafeResourceUrl | null {
+    const profile = this.userProfile();
+    if (typeof profile?.latitude !== 'number' || typeof profile?.longitude !== 'number') {
+      return null;
+    }
+
+    const mapUrl = `https://maps.google.com/maps?q=${profile.latitude},${profile.longitude}&z=15&output=embed`;
+    return this.sanitizer.bypassSecurityTrustResourceUrl(mapUrl);
   }
 
   // Called when user selects a new status from the mat-select

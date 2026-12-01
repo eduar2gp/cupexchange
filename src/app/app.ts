@@ -229,6 +229,7 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
         this.ngZone.run(() => {
           this.latitude.set(position.coords.latitude);
           this.longitude.set(position.coords.longitude);
+          this.persistGpsIntoStoredUser(position.coords.latitude, position.coords.longitude);
           this.isLoading.set(false);
           this.errorMessage.set(null);
           this.geocubaService.getProvinceAndMunicipality(position.coords.latitude, position.coords.longitude).subscribe({
@@ -496,5 +497,39 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
   onSearchChange(event: Event) {
     const filterValue = (event.target as HTMLInputElement).value;
     this.searchService.updateSearch(filterValue);
+  }
+
+  private persistGpsIntoStoredUser(latitude: number, longitude: number): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    try {
+      const savedProfileJson = localStorage.getItem(this.USER_PROFILE_STORAGE_KEY);
+      const currentUserFromState = this.dataService.getCurrentUserValue();
+
+      if (savedProfileJson) {
+        const currentUser = JSON.parse(savedProfileJson) as User;
+        const updatedUser: User = {
+          ...currentUser,
+          latitude,
+          longitude,
+        };
+
+        localStorage.setItem(this.USER_PROFILE_STORAGE_KEY, JSON.stringify(updatedUser));
+        this.dataService.updateUser(updatedUser);
+      } else if (currentUserFromState) {
+        const updatedUserFromState: User = {
+          ...currentUserFromState,
+          latitude,
+          longitude,
+        };
+
+        localStorage.setItem(this.USER_PROFILE_STORAGE_KEY, JSON.stringify(updatedUserFromState));
+        this.dataService.updateUser(updatedUserFromState);
+      }
+    } catch (error) {
+      console.error('Failed to persist GPS coordinates in localStorage:', error);
+    }
   }
 }

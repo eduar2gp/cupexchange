@@ -55,6 +55,22 @@
         <input matInput formControlName="address">
       </mat-form-field>
 
+      <div class="profile-map full-width" *ngIf="mapUrl as safeMapUrl">
+        <div class="profile-map-header">
+          <mat-icon>location_on</mat-icon>
+          <span>
+            {{ loggedInUser?.latitude }}, {{ loggedInUser?.longitude }}
+          </span>
+        </div>
+        <iframe
+          [src]="safeMapUrl"
+          title="User location map"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          allowfullscreen>
+        </iframe>
+      </div>
+
       <mat-form-field appearance="outline">
         <mat-label>Country</mat-label>
         <mat-icon matIconPrefix>public</mat-icon>

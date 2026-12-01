@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { toSignal, toObservable } from '@angular/core/rxjs-interop';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { of } from 'rxjs';
 import { map, distinctUntilChanged, switchMap } from 'rxjs/operators';
 
@@ -42,6 +43,7 @@ export class ProviderCashOrderDetailsComponent implements OnInit {
   private userService = inject(UserService);
   private merchantOrdersService = inject(MerchantOrdersService);
   private snackbar = inject(MatSnackBar);
+  private sanitizer = inject(DomSanitizer);
 
   // 1. Core Data Signals
   cashOrder = signal<CashOrder | null>(null);
@@ -92,6 +94,16 @@ export class ProviderCashOrderDetailsComponent implements OnInit {
     const profile = this.userProfile();
     if (!profile?.municipalityId) return '—';
     return this.allMunicipalities.find(m => m.id === profile.municipalityId)?.name ?? '—';
+  }
+
+  get safeMapUrl(): SafeResourceUrl | null {
+    const profile = this.userProfile();
+    if (typeof profile?.latitude !== 'number' || typeof profile?.longitude !== 'number') {
+      return null;
+    }
+
+    const mapUrl = `https://maps.google.com/maps?q=${profile.latitude},${profile.longitude}&z=15&output=embed`;
+    return this.sanitizer.bypassSecurityTrustResourceUrl(mapUrl);
   }
 
   // --- Actions ---

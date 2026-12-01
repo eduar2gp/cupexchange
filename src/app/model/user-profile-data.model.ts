@@ -9,4 +9,6 @@ export interface UserProfileData {
   provinceId?: number;
   profileImageUrl?: string;
   merchantPriceCurrency?: string;
+  latitude?: number;
+  longitude?: number;
 }

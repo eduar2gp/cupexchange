@@ -91,6 +91,19 @@
             <span class="label">Municipality</span>
             <span class="value">{{ getMunicipalityName() }}</span>
           </div>
+
+          @if (safeMapUrl) {
+          <div class="info-group map-group">
+            <span class="label">User Location</span>
+            <iframe
+              [src]="safeMapUrl"
+              title="User location map"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen>
+            </iframe>
+          </div>
+          }
         </div>
         } @else {
         <div class="loading-inline">

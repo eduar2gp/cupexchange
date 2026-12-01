@@ -14,6 +14,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { Province } from '../../model/province.model'
 import { Municipality } from '../../model/muncipality.model'
 import { DataService } from '../../core/services/data.service'
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-profile-component',
@@ -32,7 +33,8 @@ import { DataService } from '../../core/services/data.service'
   styleUrl: './profile.component.scss',
 })
 export class ProfileComponent implements OnInit {
-  public loggedInUser: User | undefined;
+  private _loggedInUser: User | undefined;
+  public mapUrl: SafeResourceUrl | null = null;
   public profileForm!: FormGroup;
   public isEditing: boolean = false;
   public isVerified: boolean = false;
@@ -52,10 +54,21 @@ export class ProfileComponent implements OnInit {
     private fb: FormBuilder,
     private snackBar: MatSnackBar,
     private dataService: DataService,
-    private activatedRoute: ActivatedRoute
+    private activatedRoute: ActivatedRoute,
+    private sanitizer: DomSanitizer
   ) {
     this.setupForm();
   }
+
+  get loggedInUser(): User | undefined {
+    return this._loggedInUser;
+  }
+
+  set loggedInUser(user: User | undefined) {
+    this._loggedInUser = user;
+    this.updateMapUrlCache(user);
+  }
+
   ngOnInit() {
     this.loadLocationData();
     this.loadUserProfile();
@@ -172,6 +185,13 @@ export class ProfileComponent implements OnInit {
 
     const updatedData: UserProfileData = this.profileForm.getRawValue();
 
+    const savedProfileJson = localStorage.getItem('USER_PROFILE_DATA');
+    if (savedProfileJson) {
+      const currentUser = JSON.parse(savedProfileJson) as User;
+      updatedData.latitude = currentUser.latitude;
+      updatedData.longitude = currentUser.longitude;
+    }
+
     this.userService.updateUserProfile(updatedData).subscribe({
       next: (partialUpdate: UserProfileData) => {
         // 1. Get the current full user object from localStorage
@@ -213,6 +233,19 @@ export class ProfileComponent implements OnInit {
     return this.loggedInUser?.profileImageUrl && this.loggedInUser.profileImageUrl.trim() 
       ? this.loggedInUser.profileImageUrl 
       : 'assets/icons/user.jpg';
+  }
+
+  private updateMapUrlCache(user: User | undefined): void {
+    const latitude = user?.latitude;
+    const longitude = user?.longitude;
+
+    if (typeof latitude !== 'number' || typeof longitude !== 'number') {
+      this.mapUrl = null;
+      return;
+    }
+
+    const url = `https://www.google.com/maps?q=${latitude},${longitude}&z=15&output=embed`;
+    this.mapUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url);
   }
 
   showToast(message: string): void {
