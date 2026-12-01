@@ -98,6 +98,7 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
   //Subscriptions
   private routerSubscription?: Subscription;
   private fcmSubscription?: Subscription;
+  private locationWatchdog?: ReturnType<typeof setTimeout>;
 
   // Trading pairs
   availablePairs: TradingPair[] = [];
@@ -206,6 +207,9 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
   }
 
   ngOnDestroy(): void {
+    if (this.locationWatchdog) {
+      clearTimeout(this.locationWatchdog);
+    }
     this.routerSubscription?.unsubscribe();
     if (this.fcmSubscription) {
       this.fcmSubscription.unsubscribe(); // Still critical to unsubscribe from the Subject
@@ -214,22 +218,48 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
 
   requestLocation(): void {
     if (!isPlatformBrowser(this.platformId)) {
+      this.isLoading.set(false);
+      this.clearLocationWatchdog();
       this.errorMessage.set('Location access is only available in the browser.');
       return;
     }
 
     if ('isSecureContext' in window && !window.isSecureContext) {
-      this.errorMessage.set('Location requires HTTPS. Open this app using a secure HTTPS address.');
+      this.isLoading.set(false);
+      this.clearLocationWatchdog();
+      const message = 'Location requires HTTPS. Open this app using a secure HTTPS address.';
+      this.errorMessage.set(message);
+      this.showLocationNotice(message);
       return;
     }
 
     if (!('geolocation' in navigator)) {
-      this.errorMessage.set('Geolocation is not supported by your browser.');
+      this.isLoading.set(false);
+      this.clearLocationWatchdog();
+      const message = 'Geolocation is not supported by your browser.';
+      this.errorMessage.set(message);
+      this.showLocationNotice(message);
       return;
     }
 
     this.isLoading.set(true);
     this.errorMessage.set(null);
+
+    if (this.locationWatchdog) {
+      clearTimeout(this.locationWatchdog);
+    }
+
+    this.locationWatchdog = setTimeout(() => {
+      this.ngZone.run(() => {
+        if (this.isLoading()) {
+          this.isLoading.set(false);
+          this.locationWatchdog = undefined;
+          const message = 'The location request did not respond. Tap the location button again or enable location in browser settings.';
+          this.errorMessage.set(message);
+          this.showLocationNotice(message);
+        }
+      });
+    }, 17000);
 
     try {
       navigator.geolocation.getCurrentPosition(
@@ -239,7 +269,7 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
             this.longitude.set(position.coords.longitude);
             this.persistGpsIntoStoredUser(position.coords.latitude, position.coords.longitude);
             this.isLoading.set(false);
-            this.errorMessage.set(null);
+            this.clearLocationWatchdog();
             this.geocubaService.getProvinceAndMunicipality(position.coords.latitude, position.coords.longitude).subscribe({
               next: (response: GeoCuba) => {
                 const geoCuba = this.parseGeoCubaResponse(response);
@@ -260,7 +290,9 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
         (error: GeolocationPositionError) => {
           this.ngZone.run(() => {
             this.isLoading.set(false);
+            this.clearLocationWatchdog();
             this.handleLocationError(error);
+            this.showLocationNotice(this.errorMessage() ?? 'Location access was not granted.');
           });
         },
         {
@@ -271,9 +303,26 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
       );
     } catch (error) {
       this.isLoading.set(false);
+      this.clearLocationWatchdog();
       this.errorMessage.set('The browser could not start a location request. Check location permissions and HTTPS.');
       console.error('Failed to start geolocation request:', error);
     }
+  }
+
+  private clearLocationWatchdog(): void {
+    if (this.locationWatchdog) {
+      clearTimeout(this.locationWatchdog);
+      this.locationWatchdog = undefined;
+    }
+  }
+
+  private showLocationNotice(message: string): void {
+    this.dialog.open(DialogMessageComponent, {
+      data: {
+        title: this.translateService.instant('GEOLOCATION_DIALOG_TITLE') || 'Location',
+        message,
+      },
+    });
   }
 
   private handleLocationError(error: GeolocationPositionError): void {

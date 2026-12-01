@@ -43,6 +43,7 @@ export class ProfileComponent implements OnInit {
   public isVerified: boolean = false;
   public isRefreshingLocation: boolean = false;
   public locationError: string | null = null;
+  private locationWatchdog?: ReturnType<typeof setTimeout>;
 
   private readonly platformId = inject(PLATFORM_ID);
   private readonly ngZone = inject(NgZone);
@@ -257,9 +258,29 @@ export class ProfileComponent implements OnInit {
     this.isRefreshingLocation = true;
     this.locationError = null;
 
+    if (this.locationWatchdog) {
+      clearTimeout(this.locationWatchdog);
+    }
+
+    this.locationWatchdog = setTimeout(() => {
+      this.ngZone.run(() => {
+        if (this.isRefreshingLocation) {
+          this.isRefreshingLocation = false;
+          this.locationWatchdog = undefined;
+          this.locationError = 'The location request did not respond. Tap again or enable location in browser settings.';
+          this.showToast(this.locationError);
+        }
+      });
+    }, 17000);
+
     navigator.geolocation.getCurrentPosition(
       (position: GeolocationPosition) => {
         this.ngZone.run(() => {
+          if (this.locationWatchdog) {
+            clearTimeout(this.locationWatchdog);
+            this.locationWatchdog = undefined;
+          }
+
           const latitude = position.coords.latitude;
           const longitude = position.coords.longitude;
 
@@ -330,6 +351,22 @@ export class ProfileComponent implements OnInit {
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
+  }
+
+  private resetLocationWatchdog() {
+    // Clear existing watchdog timer if any
+    if (this.locationWatchdog) {
+      clearTimeout(this.locationWatchdog);
+    }
+
+    // Set a new watchdog timer to reset location fields after 30 seconds
+    this.locationWatchdog = setTimeout(() => {
+      this.ngZone.run(() => {
+        this.isRefreshingLocation = false;
+        this.locationError = 'Location request timed out. Please try again.';
+        this.showToast(this.locationError);
+      });
+    }, 30000);
   }
 
   get controls() { return this.profileForm.controls; }
