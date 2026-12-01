@@ -185,11 +185,37 @@ private loadGoogleScript(): Promise<void> {
    * for both Google and regular login.
    */
   private processLoginSuccess(user: User): void {
-    // 1. Save user profile to local storage
-    localStorage.setItem('USER_PROFILE_DATA', JSON.stringify(user));
+    // 1. Preserve GPS coordinates from current stored/state user before overwriting profile data.
+    let updatedUser: User = user;
 
-    // 2. Update DataService signal (assuming it handles the current user state)
-    this.dataService.updateUser(user);
+    if (isPlatformBrowser(this.platformId)) {
+      try {
+        const savedProfileJson = localStorage.getItem('USER_PROFILE_DATA');
+        const currentUserFromState = this.dataService.getCurrentUserValue() as User | null;
+
+        const currentUserFromStorage = savedProfileJson
+          ? (JSON.parse(savedProfileJson) as User)
+          : null;
+
+        const latitude = currentUserFromStorage?.latitude ?? currentUserFromState?.latitude;
+        const longitude = currentUserFromStorage?.longitude ?? currentUserFromState?.longitude;
+
+        if (latitude !== undefined || longitude !== undefined) {
+          updatedUser = {
+            ...user,
+            latitude,
+            longitude,
+          };
+        }
+      } catch (err) {
+        console.warn('Failed to preserve GPS coordinates from stored user profile', err);
+      }
+
+      localStorage.setItem('USER_PROFILE_DATA', JSON.stringify(updatedUser));
+    }
+
+    // 2. Update DataService signal with merged user data
+    this.dataService.updateUser(updatedUser);
 
     // 3. Fetch verification status and cache it in DataService
     this.identityService.getVerificationStatus().subscribe({
