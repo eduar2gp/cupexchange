@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, NgZone, OnInit, PLATFORM_ID, inject } from '@angular/core';
 import { FormBuilder, FormGroup, FormControl, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
@@ -15,6 +15,9 @@ import { Province } from '../../model/province.model'
 import { Municipality } from '../../model/muncipality.model'
 import { DataService } from '../../core/services/data.service'
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { isPlatformBrowser } from '@angular/common';
+import { GeocubaService } from '../../core/services/geocuba.service';
+import { GeoCuba } from '../../model/geo-cuba.model';
 
 @Component({
   selector: 'app-profile-component',
@@ -38,6 +41,11 @@ export class ProfileComponent implements OnInit {
   public profileForm!: FormGroup;
   public isEditing: boolean = false;
   public isVerified: boolean = false;
+  public isRefreshingLocation: boolean = false;
+  public locationError: string | null = null;
+
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly ngZone = inject(NgZone);
 
   public countries = [
     { name: 'Cuba', code: 'CU' },
@@ -55,7 +63,8 @@ export class ProfileComponent implements OnInit {
     private snackBar: MatSnackBar,
     private dataService: DataService,
     private activatedRoute: ActivatedRoute,
-    private sanitizer: DomSanitizer
+    private sanitizer: DomSanitizer,
+    private geocubaService: GeocubaService
   ) {
     this.setupForm();
   }
@@ -225,6 +234,102 @@ export class ProfileComponent implements OnInit {
         this.showToast(err.error || 'Update failed');
       }
     });
+  }
+
+  public requestFreshLocation(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      this.locationError = 'Location access is only available in the browser.';
+      return;
+    }
+
+    if ('isSecureContext' in window && !window.isSecureContext) {
+      this.locationError = 'Location requires HTTPS.';
+      this.showToast(this.locationError);
+      return;
+    }
+
+    if (!('geolocation' in navigator)) {
+      this.locationError = 'Geolocation is not supported by your browser.';
+      this.showToast(this.locationError);
+      return;
+    }
+
+    this.isRefreshingLocation = true;
+    this.locationError = null;
+
+    navigator.geolocation.getCurrentPosition(
+      (position: GeolocationPosition) => {
+        this.ngZone.run(() => {
+          const latitude = position.coords.latitude;
+          const longitude = position.coords.longitude;
+
+          const savedProfileJson = localStorage.getItem('USER_PROFILE_DATA');
+          if (savedProfileJson) {
+            const currentUser = JSON.parse(savedProfileJson) as User;
+            const updatedUser: User = { ...currentUser, latitude, longitude };
+
+            localStorage.setItem('USER_PROFILE_DATA', JSON.stringify(updatedUser));
+            this.loggedInUser = updatedUser;
+            this.dataService.updateUser(updatedUser);
+          }
+
+          this.geocubaService.getProvinceAndMunicipality(latitude, longitude).subscribe({
+            next: (response: GeoCuba) => {
+              if (response?.provinceId == null || response?.municipalityId == null) {
+                this.isRefreshingLocation = false;
+                return;
+              }
+
+              const savedUserJson = localStorage.getItem('USER_PROFILE_DATA');
+              if (savedUserJson) {
+                const currentUser = JSON.parse(savedUserJson) as User;
+                const updatedUser: User = {
+                  ...currentUser,
+                  latitude,
+                  longitude,
+                  provinceId: response.provinceId,
+                  municipalityId: response.municipalityId,
+                };
+
+                localStorage.setItem('USER_PROFILE_DATA', JSON.stringify(updatedUser));
+                this.loggedInUser = updatedUser;
+                this.dataService.updateUser(updatedUser);
+
+                const province = this.allProvinces.find(item => item.id === response.provinceId);
+                if (province) {
+                  this.filterProvinces(province.countryCode);
+                  this.profileForm.get('countryCode')?.setValue(province.countryCode, { emitEvent: false });
+                }
+                this.filterMunicipalities(response.provinceId);
+                this.profileForm.patchValue({
+                  provinceId: response.provinceId,
+                  municipalityId: response.municipalityId,
+                });
+              }
+
+              this.isRefreshingLocation = false;
+              this.showToast('Location updated successfully!');
+            },
+            error: () => {
+              this.isRefreshingLocation = false;
+              this.showToast('GPS updated, but province and municipality could not be resolved.');
+            }
+          });
+        });
+      },
+      (error: GeolocationPositionError) => {
+        this.ngZone.run(() => {
+          this.isRefreshingLocation = false;
+          this.locationError = error.code === error.PERMISSION_DENIED
+            ? 'Location permission denied. Please enable it in your browser settings.'
+            : error.code === error.TIMEOUT
+              ? 'The location request timed out.'
+              : 'Location information is unavailable.';
+          this.showToast(this.locationError);
+        });
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
   }
 
   get controls() { return this.profileForm.controls; }

@@ -138,7 +138,9 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
     this.themeService.initTheme();
     // 2. CRITICAL FIX: Only run browser-specific setup on the client
     if (isPlatformBrowser(this.platformId)) {
-      this.requestLocation();
+      if (!this.hasStoredLocation()) {
+        this.requestLocation();
+      }
       //  1. Load pairs from backend (The HTTP request that must complete)
       this.loadTradingPairs();
       this.loadProvinces();
@@ -216,6 +218,11 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
       return;
     }
 
+    if ('isSecureContext' in window && !window.isSecureContext) {
+      this.errorMessage.set('Location requires HTTPS. Open this app using a secure HTTPS address.');
+      return;
+    }
+
     if (!('geolocation' in navigator)) {
       this.errorMessage.set('Geolocation is not supported by your browser.');
       return;
@@ -224,43 +231,49 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
-    navigator.geolocation.getCurrentPosition(
-      (position: GeolocationPosition) => {
-        this.ngZone.run(() => {
-          this.latitude.set(position.coords.latitude);
-          this.longitude.set(position.coords.longitude);
-          this.persistGpsIntoStoredUser(position.coords.latitude, position.coords.longitude);
-          this.isLoading.set(false);
-          this.errorMessage.set(null);
-          this.geocubaService.getProvinceAndMunicipality(position.coords.latitude, position.coords.longitude).subscribe({
-            next: (response: GeoCuba) => {
-              const geoCuba = this.parseGeoCubaResponse(response);
-              if (!geoCuba) {
-                return;
-              }
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (position: GeolocationPosition) => {
+          this.ngZone.run(() => {
+            this.latitude.set(position.coords.latitude);
+            this.longitude.set(position.coords.longitude);
+            this.persistGpsIntoStoredUser(position.coords.latitude, position.coords.longitude);
+            this.isLoading.set(false);
+            this.errorMessage.set(null);
+            this.geocubaService.getProvinceAndMunicipality(position.coords.latitude, position.coords.longitude).subscribe({
+              next: (response: GeoCuba) => {
+                const geoCuba = this.parseGeoCubaResponse(response);
+                if (!geoCuba) {
+                  return;
+                }
 
-              if (geoCuba.provinceId != null && geoCuba.municipalityId != null) {
-                this.persistGeoIntoStoredUser(geoCuba);
+                if (geoCuba.provinceId != null && geoCuba.municipalityId != null) {
+                  this.persistGeoIntoStoredUser(geoCuba);
+                }
+              },
+              error: (err: unknown) => {
+                console.error('Failed to get GeoCuba data:', err);
               }
-            },
-            error: (err: unknown) => {
-              console.error('Failed to get GeoCuba data:', err);
-            }
+            });
           });
-        });
-      },
-      (error: GeolocationPositionError) => {
-        this.ngZone.run(() => {
-          this.isLoading.set(false);
-          this.handleLocationError(error);
-        });
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 0,
-      }
-    );
+        },
+        (error: GeolocationPositionError) => {
+          this.ngZone.run(() => {
+            this.isLoading.set(false);
+            this.handleLocationError(error);
+          });
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 0,
+        }
+      );
+    } catch (error) {
+      this.isLoading.set(false);
+      this.errorMessage.set('The browser could not start a location request. Check location permissions and HTTPS.');
+      console.error('Failed to start geolocation request:', error);
+    }
   }
 
   private handleLocationError(error: GeolocationPositionError): void {
@@ -530,6 +543,27 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
       }
     } catch (error) {
       console.error('Failed to persist GPS coordinates in localStorage:', error);
+    }
+  }
+
+  hasStoredLocation(): boolean {
+    if (!isPlatformBrowser(this.platformId)) {
+      return false;
+    }
+
+    try {
+      const savedProfileJson = localStorage.getItem(this.USER_PROFILE_STORAGE_KEY);
+      if (!savedProfileJson) {
+        return false;
+      }
+
+      const user = JSON.parse(savedProfileJson) as User;
+      return typeof user.latitude === 'number' &&
+        Number.isFinite(user.latitude) &&
+        typeof user.longitude === 'number' &&
+        Number.isFinite(user.longitude);
+    } catch {
+      return false;
     }
   }
 }

@@ -219,6 +219,22 @@
   .full-width {
     grid-column: 1 / -1;
   }
+
+  .address-location-field {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+
+    .address-field {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .location-refresh-button {
+      margin-top: 0.25rem;
+      color: var(--color-primary);
+    }
+  }
 }
 
 /* Material UI Professional Overrides */

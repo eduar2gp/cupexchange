@@ -49,11 +49,22 @@
         <input matInput formControlName="phone">
       </mat-form-field>
 
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Address</mat-label>
-        <mat-icon matIconPrefix>home</mat-icon>
-        <input matInput formControlName="address">
-      </mat-form-field>
+      <div class="address-location-field full-width">
+        <mat-form-field appearance="outline" class="address-field">
+          <mat-label>Address</mat-label>
+          <mat-icon matIconPrefix>home</mat-icon>
+          <input matInput formControlName="address">
+        </mat-form-field>
+        <button mat-icon-button
+          type="button"
+          class="location-refresh-button"
+          (click)="requestFreshLocation()"
+          [disabled]="isRefreshingLocation"
+          [attr.aria-label]="locationError || 'Refresh current location'"
+          [title]="locationError || 'Refresh current location'">
+          <mat-icon>{{ isRefreshingLocation ? 'sync' : 'my_location' }}</mat-icon>
+        </button>
+      </div>
 
       <div class="profile-map full-width" *ngIf="mapUrl as safeMapUrl">
         <div class="profile-map-header">

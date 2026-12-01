@@ -95,6 +95,14 @@
       </div>
       <div class="toolbar-right-controls">
         <span class="toolbar-title">{{ title() }}</span>
+        <button mat-icon-button
+          *ngIf="!hasStoredLocation()"
+          (click)="requestLocation()"
+          [disabled]="isLoading()"
+          [attr.aria-label]="errorMessage() || 'Update current location'"
+          [title]="errorMessage() || 'Update current location'">
+          <mat-icon>{{ isLoading() ? 'sync' : 'my_location' }}</mat-icon>
+        </button>
         <button mat-icon-button routerLink="/notifications" routerLinkActive="active"
           [matBadge]="notificationCount$ | async" [matBadgeHidden]="(notificationCount$ | async) === 0"
           matBadgeColor="warn" aria-label="View notifications"
