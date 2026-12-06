@@ -100,7 +100,7 @@ export class AddAccountComponent implements OnInit {
     this.accountService.addAccount(this.account).subscribe({
       next: () => {
         this.snackBar.open('Account added successfully', 'OK', { duration: 3000 });
-        this.router.navigate(['/accounts']);
+        this.router.navigate(['/accounts-list']);
       },
       error: (err) => {
         this.isLoading = false;

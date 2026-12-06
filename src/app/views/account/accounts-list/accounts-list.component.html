@@ -55,7 +55,7 @@
           </p>
         </div>
 
-        <div class="withdrawal-fee-info" *ngIf="account.accountType === 'PROVIDER_CASH'">
+        <div class="withdrawal-fee-info" *ngIf="account.accountType === 'PROVIDER_CASH' || account.accountType === 'PROVIDER_CARD'">
           <div class="fee-display" *ngIf="editingAccountId !== account.id">
             <p class="meta-item">
               <i class="icon-percentage"></i>
