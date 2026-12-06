@@ -381,5 +381,10 @@ export class AddTransactionComponent implements OnInit {
     ].filter(d => d.value);
   }
 
+  getWithdrawalPercentageFee(account: Account): number | undefined {
+    const fee = account.withdrawalPercentageFee ?? (account as any).withdrawalpercentagefee;
+    return fee !== null && fee !== undefined ? Number(fee) : undefined;
+  }
+
   navigateToNewAccount() { this.router.navigate(['/add-account']); }
 }

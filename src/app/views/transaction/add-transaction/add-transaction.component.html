@@ -184,6 +184,12 @@
                   <span class="value" [title]="detail.value">{{ detail.value }}</span>
                 </div>
                 }
+                @if (getWithdrawalPercentageFee(account) !== undefined) {
+                <div class="detail-row">
+                  <span class="label">{{ 'TRANSACTION.WITHDRAWAL_FEE' | translate }}</span>
+                  <span class="value">{{ getWithdrawalPercentageFee(account) }}%</span>
+                </div>
+                }
               </div>
             </div>
             }
