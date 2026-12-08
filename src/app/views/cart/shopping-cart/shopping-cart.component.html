@@ -109,10 +109,28 @@
 
             <mat-divider></mat-divider>
 
+            <div class="summary-row">
+              <span class="row-label">Subtotal</span>
+              <span class="unit-price">
+                <span class="price-amount">{{ (total$ | async) | number: '1.2-2' }}</span>
+                <span class="currency-code">{{ items[0]?.currencyCode }}</span>
+              </span>
+            </div>
+
+            <div class="summary-row">
+              <span class="row-label">{{ 'FEES' | translate }} ({{ merchantPercentageFee }}%)</span>
+              <span class="unit-price">
+                <span class="price-amount">{{ (totalFee$ | async) | number: '1.2-2' }}</span>
+                <span class="currency-code">{{ items[0]?.currencyCode }}</span>
+              </span>
+            </div>
+
+            <mat-divider></mat-divider>
+
             <div class="summary-row total-row">
               <span class="total-label">{{ 'TOTAL' | translate }}</span>
               <span class="unit-price">
-                <span class="price-amount">{{ (total$ | async) | number: '1.2-2' }}</span>
+                <span class="price-amount">{{ ((total$ | async) || 0) + ((totalFee$ | async) || 0) | number: '1.2-2' }}</span>
                 <span class="currency-code">{{ items[0]?.currencyCode }}</span>
               </span>
             </div>

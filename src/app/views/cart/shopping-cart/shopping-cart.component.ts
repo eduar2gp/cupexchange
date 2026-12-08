@@ -12,6 +12,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MERCHANT_PERCENTAGE_FEE } from '../../../configs/merchant.constants';
 
 
 @Component({
@@ -36,11 +37,16 @@ export class ShoppingCartComponent {
 
   private cartService = inject(CartService)
   cartItems$ = this.cartService.cartItems$;
+  readonly merchantPercentageFee = MERCHANT_PERCENTAGE_FEE;
 
   total$ = this.cartItems$.pipe(
     map(items =>
       items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
     )
+  );
+
+  totalFee$ = this.total$.pipe(
+    map(total => this.calculateFee(total))
   );
 
   constructor() { }
@@ -55,5 +61,9 @@ export class ShoppingCartComponent {
 
   clearCart(): void {
     this.cartService.clearCart();
+  }
+
+  calculateFee(amount: number): number {
+    return amount * (this.merchantPercentageFee / 100);
   }
 }

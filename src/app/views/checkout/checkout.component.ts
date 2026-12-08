@@ -13,6 +13,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { OrderPayload } from '../../model/merchant-order-payload.model'
 import { AuthService } from '../../core/services/auth.service';
 import { Router } from '@angular/router';
+import { MERCHANT_PERCENTAGE_FEE } from '../../configs/merchant.constants';
 
 @Component({
   selector: 'app-checkout',
@@ -37,6 +38,7 @@ export class CheckoutComponent {
   private snackBar = inject(MatSnackBar);
 
   cartItems$ = this.cartService.cartItems$;
+  readonly merchantPercentageFee = MERCHANT_PERCENTAGE_FEE;
   isSubmitting = false;
   errorMessage = '';
 
@@ -44,6 +46,8 @@ export class CheckoutComponent {
     providerId: number;
     items: CartItem[];
     total: number;
+    totalFee: number;
+    totalWithFee: number;
   }[] = [];
 
   constructor(
@@ -66,11 +70,18 @@ export class CheckoutComponent {
       map.get(item.providerId)!.push(item);
     });
 
-    this.groupedOrders = Array.from(map.entries()).map(([providerId, items]) => ({
-      providerId,
-      items,
-      total: items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0)
-    }));
+    this.groupedOrders = Array.from(map.entries()).map(([providerId, items]) => {
+      const total = items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
+      const totalFee = this.calculateFee(total);
+
+      return {
+        providerId,
+        items,
+        total,
+        totalFee,
+        totalWithFee: total + totalFee
+      };
+    });
   }
 
   sendOrder(orderGroup: any) {
@@ -115,5 +126,9 @@ export class CheckoutComponent {
         );
       }
     });
+  }
+
+  private calculateFee(amount: number): number {
+    return amount * (this.merchantPercentageFee / 100);
   }
 }

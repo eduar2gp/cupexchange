@@ -1,5 +1,5 @@
 <div class="checkout-container">
-  <h2 class="page-title">Checkout</h2>
+  <h2 class="page-title">{{'ORDERS' | translate}}</h2>
 
   <div class="orders-wrapper">
     @for (order of groupedOrders; track order.providerId) {
@@ -39,9 +39,25 @@
 
           <!-- Order Summary / Total -->
           <div class="order-summary">
-            <span class="summary-label">Total</span>
+            <span class="summary-label">Subtotal</span>
             <span class="summary-amount">
               <span class="price-amount">{{ order.total | number: '1.2-2' }}</span>
+              <span class="currency-code">{{ order.items[0]?.currencyCode }}</span>
+            </span>
+          </div>
+
+          <div class="order-summary">
+            <span class="summary-label">{{ 'FEES' | translate }} ({{ merchantPercentageFee }}%)</span>
+            <span class="summary-amount">
+              <span class="price-amount">{{ order.totalFee | number: '1.2-2' }}</span>
+              <span class="currency-code">{{ order.items[0]?.currencyCode }}</span>
+            </span>
+          </div>
+
+          <div class="order-summary">
+            <span class="summary-label">{{ 'TOTAL' | translate }}</span>
+            <span class="summary-amount">
+              <span class="price-amount">{{ order.totalWithFee | number: '1.2-2' }}</span>
               <span class="currency-code">{{ order.items[0]?.currencyCode }}</span>
             </span>
           </div>

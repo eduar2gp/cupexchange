@@ -1,0 +1,1 @@
+export const MERCHANT_PERCENTAGE_FEE = 0.005;
