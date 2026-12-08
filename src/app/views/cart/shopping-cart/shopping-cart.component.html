@@ -118,7 +118,7 @@
             </div>
 
             <div class="summary-row">
-              <span class="row-label">{{ 'FEES' | translate }} ({{ merchantPercentageFee }}%)</span>
+              <span class="row-label">{{ 'FEES' | translate }} ({{ merchantFeePercentLabel }}%)</span>
               <span class="unit-price">
                 <span class="price-amount">{{ (totalFee$ | async) | number: '1.2-2' }}</span>
                 <span class="currency-code">{{ items[0]?.currencyCode }}</span>

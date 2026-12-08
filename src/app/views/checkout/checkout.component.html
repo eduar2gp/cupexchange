@@ -47,7 +47,7 @@
           </div>
 
           <div class="order-summary">
-            <span class="summary-label">{{ 'FEES' | translate }} ({{ merchantPercentageFee }}%)</span>
+            <span class="summary-label">{{ 'FEES' | translate }} ({{ merchantFeePercentLabel }}%)</span>
             <span class="summary-amount">
               <span class="price-amount">{{ order.totalFee | number: '1.2-2' }}</span>
               <span class="currency-code">{{ order.items[0]?.currencyCode }}</span>

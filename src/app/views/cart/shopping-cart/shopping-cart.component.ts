@@ -38,6 +38,7 @@ export class ShoppingCartComponent {
   private cartService = inject(CartService)
   cartItems$ = this.cartService.cartItems$;
   readonly merchantPercentageFee = MERCHANT_PERCENTAGE_FEE;
+  readonly merchantFeePercentLabel = this.merchantPercentageFee * 100;
 
   total$ = this.cartItems$.pipe(
     map(items =>
@@ -64,6 +65,6 @@ export class ShoppingCartComponent {
   }
 
   calculateFee(amount: number): number {
-    return amount * (this.merchantPercentageFee / 100);
+    return amount * this.merchantPercentageFee;
   }
 }
