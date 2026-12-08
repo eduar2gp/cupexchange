@@ -16,6 +16,7 @@ import { WalletService } from '../../../core/services/wallet.service';
 import { Wallet } from '../../../model/wallet.model';
 import { CurrencySummary } from '../../../model/currency-summary.model';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { FeatureFlagDirective } from '../../../core/directives/feature-flag.directive';
 
 @Component({
   selector: 'app-account-provider-balance',
@@ -30,7 +31,8 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
     MatIconModule,
     MatTooltipModule,
     TranslateModule,
-    MatProgressBarModule
+    MatProgressBarModule,
+    FeatureFlagDirective
   ],
   templateUrl: './account-provider-balance.component.html',
   styleUrl: './account-provider-balance.component.scss',

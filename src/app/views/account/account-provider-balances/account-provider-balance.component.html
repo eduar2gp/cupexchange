@@ -153,24 +153,47 @@
         </div>
 
         <div class="wallet-grid" *ngIf="!isLoadingWallets()">
-          <mat-card class="mini-wallet-card" [ngClass]="getWalletTypeClass(wallet.walletType)" *ngFor="let wallet of systemWallets()">
-            <div class="card-accent"></div>
-            <mat-card-content>
-              <div class="wallet-header">
-                <img [src]="getCurrencyImage(wallet.currencyCode)" class="coin-icon-sm">
-                <div class="wallet-type">
-                  <mat-icon class="wallet-type-icon">{{ getWalletTypeIcon(wallet.walletType) }}</mat-icon>
-                  <span class="tag">{{ wallet.walletType || '—' }}</span>
+          <ng-container *ngFor="let wallet of systemWallets()">
+            <mat-card class="mini-wallet-card" [ngClass]="getWalletTypeClass(wallet.walletType)" *ngIf="wallet.walletType !== 'PREDICTION_MARKET_FEE'">
+              <div class="card-accent"></div>
+              <mat-card-content>
+                <div class="wallet-header">
+                  <img [src]="getCurrencyImage(wallet.currencyCode)" class="coin-icon-sm">
+                  <div class="wallet-type">
+                    <mat-icon class="wallet-type-icon">{{ getWalletTypeIcon(wallet.walletType) }}</mat-icon>
+                    <span class="tag">{{ wallet.walletType || '—' }}</span>
+                  </div>
                 </div>
-              </div>
-              <div class="balance-val">{{ wallet.availableBalance | number:'1.2-2' }}</div>
-              <div class="currency-label">{{ wallet.currencyCode }}</div>
-              <div class="wallet-details">
-                <span class="detail-label">{{ 'ACCOUNT_PROVIDER_BALANCE.OWNER_USER_ID' | translate }}</span>
-                <span class="detail-value">{{ wallet.ownerUserId ?? '—' }}</span>
-              </div>
-            </mat-card-content>
-          </mat-card>
+                <div class="balance-val">{{ wallet.availableBalance | number:'1.2-2' }}</div>
+                <div class="currency-label">{{ wallet.currencyCode }}</div>
+                <div class="wallet-details">
+                  <span class="detail-label">{{ 'ACCOUNT_PROVIDER_BALANCE.OWNER_USER_ID' | translate }}</span>
+                  <span class="detail-value">{{ wallet.ownerUserId ?? '—' }}</span>
+                </div>
+              </mat-card-content>
+            </mat-card>
+
+            <ng-container *ngIf="wallet.walletType === 'PREDICTION_MARKET_FEE'">
+              <mat-card *appFeatureFlag="'prediction_market'" class="mini-wallet-card" [ngClass]="getWalletTypeClass(wallet.walletType)">
+                <div class="card-accent"></div>
+                <mat-card-content>
+                  <div class="wallet-header">
+                    <img [src]="getCurrencyImage(wallet.currencyCode)" class="coin-icon-sm">
+                    <div class="wallet-type">
+                      <mat-icon class="wallet-type-icon">{{ getWalletTypeIcon(wallet.walletType) }}</mat-icon>
+                      <span class="tag">{{ wallet.walletType || '—' }}</span>
+                    </div>
+                  </div>
+                  <div class="balance-val">{{ wallet.availableBalance | number:'1.2-2' }}</div>
+                  <div class="currency-label">{{ wallet.currencyCode }}</div>
+                  <div class="wallet-details">
+                    <span class="detail-label">{{ 'ACCOUNT_PROVIDER_BALANCE.OWNER_USER_ID' | translate }}</span>
+                    <span class="detail-value">{{ wallet.ownerUserId ?? '—' }}</span>
+                  </div>
+                </mat-card-content>
+              </mat-card>
+            </ng-container>
+          </ng-container>
         </div>
       </section>
     </div>
