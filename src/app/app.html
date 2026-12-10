@@ -135,7 +135,7 @@
       </a>
     </mat-toolbar>
     <!-- ANIMATED BANNER -->
-    <div class="banner-container">
+    <div *appFeatureFlag="'scroll_banner'" class="banner-container">
       <div class="banner-scroll">
         <!-- Group 1 -->
         <div class="banner-track">
