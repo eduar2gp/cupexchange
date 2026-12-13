@@ -66,7 +66,11 @@ export class ProvidersMapComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     this.leaflet = await import('leaflet');
-    const L = this.leaflet;
+    const L = this.getLeafletApi();
+    if (!L) {
+      this.loadError.set('Unable to initialize map library.');
+      return;
+    }
 
     this.map = L.map(this.mapContainer.nativeElement).setView(this.defaultCenter, this.defaultZoom);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -79,11 +83,11 @@ export class ProvidersMapComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private renderMarkers(): void {
-    if (!this.map || !this.markersLayer || !this.leaflet) {
+    const L = this.getLeafletApi();
+    if (!this.map || !this.markersLayer || !L) {
       return;
     }
 
-    const L = this.leaflet;
     const providers = this.providersWithCoordinates();
 
     this.markersLayer.clearLayers();
@@ -110,13 +114,22 @@ export class ProvidersMapComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private createPinIcon(): import('leaflet').DivIcon {
-    return this.leaflet!.divIcon({
+    return this.getLeafletApi()!.divIcon({
       className: 'provider-pin-wrapper',
       html: '<span class="provider-pin"></span>',
       iconSize: [20, 20],
       iconAnchor: [10, 20],
       popupAnchor: [0, -18]
     });
+  }
+
+  private getLeafletApi(): typeof import('leaflet') | null {
+    if (!this.leaflet) {
+      return null;
+    }
+
+    const moduleRef = this.leaflet as unknown as { default?: typeof import('leaflet') } & typeof import('leaflet');
+    return moduleRef.default ?? moduleRef;
   }
 
   private hasValidCoordinates(provider: Provider): boolean {
