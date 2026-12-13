@@ -1,0 +1,176 @@
+.providers-map-page {
+	padding: clamp(16px, 3vw, 28px);
+	color: var(--color-text);
+}
+
+.map-header {
+	margin-bottom: 12px;
+
+	h2 {
+		margin: 0;
+	}
+
+	p {
+		margin: 6px 0 0;
+		color: var(--color-text-secondary);
+	}
+}
+
+.map-shell {
+	border: 1px solid var(--color-border);
+	border-radius: 12px;
+	overflow: hidden;
+	background: var(--color-surface);
+}
+
+.map-canvas {
+	width: 100%;
+	height: min(51vh, 420px);
+	min-height: 255px;
+}
+
+.status-row {
+	margin: 10px 0;
+	color: var(--color-text-secondary);
+}
+
+.status-row.error {
+	color: var(--color-danger);
+}
+
+.summary-row {
+	margin-top: 12px;
+	color: var(--color-text-secondary);
+}
+
+.provider-list {
+	list-style: none;
+	margin: 14px 0 0;
+	padding: 0;
+	display: grid;
+	gap: 8px;
+
+	li {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		padding: 10px 12px;
+		border: 1px solid var(--color-divider);
+		border-radius: 10px;
+		background: var(--color-surface-elevated);
+	}
+
+	small {
+		color: var(--color-text-muted);
+	}
+}
+
+:host ::ng-deep .provider-pin-wrapper {
+	background: transparent;
+	border: 0;
+}
+
+:host ::ng-deep .provider-pin {
+	position: relative;
+	display: block;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: #e11d48;
+	border: 2px solid #ffffff;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+:host ::ng-deep .provider-pin::after {
+	content: '';
+	position: absolute;
+	top: 10px;
+	left: 3px;
+	width: 0;
+	height: 0;
+	border-left: 4px solid transparent;
+	border-right: 4px solid transparent;
+	border-top: 8px solid #e11d48;
+}
+
+:host ::ng-deep .provider-popup {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 190px;
+}
+
+:host ::ng-deep .leaflet-popup-content-wrapper {
+	background: var(--color-surface);
+	color: var(--color-text);
+	border: 1px solid var(--color-border);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+:host ::ng-deep .leaflet-popup-content {
+	margin: 10px 12px;
+	color: inherit;
+}
+
+:host ::ng-deep .leaflet-popup-tip {
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+}
+
+:host ::ng-deep .provider-popup-image {
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	object-fit: cover;
+	border: 1px solid var(--color-border);
+	background: var(--color-surface-elevated);
+	flex-shrink: 0;
+}
+
+:host ::ng-deep .provider-popup-image-fallback {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-weight: 700;
+	color: #ffffff;
+	background: #0b4aa6;
+}
+
+:host ::ng-deep .provider-popup-body {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 180px;
+}
+
+:host ::ng-deep .provider-popup-body strong {
+	font-size: 14px;
+	line-height: 1.3;
+	color: inherit;
+}
+
+:host ::ng-deep .provider-popup-body small {
+	color: var(--color-text-secondary);
+}
+
+:host ::ng-deep .provider-popup-row {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+}
+
+:host ::ng-deep .provider-popup-row small {
+	line-height: 1.35;
+	font-size: 12.5px;
+	word-break: break-word;
+}
+
+:host ::ng-deep .provider-popup-icon {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+	line-height: 16px;
+	margin-top: 1px;
+	color: var(--color-primary);
+	flex-shrink: 0;
+}

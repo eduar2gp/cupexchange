@@ -1,0 +1,23 @@
+<section class="providers-map-page">
+	<header class="map-header">
+		<h2>{{'PROVIDERS' | translate}}</h2>
+	</header>
+
+	<div class="status-row" *ngIf="isLoading()">
+		Loading providers...
+	</div>
+
+	<div class="status-row error" *ngIf="loadError() as errorMessage">
+		{{ errorMessage }}
+	</div>
+
+	<div class="map-shell">
+		<div #mapContainer class="map-canvas" aria-label="Providers map"></div>
+	</div>
+
+	
+	<div class="status-row" *ngIf="!isLoading() && !providersWithCoordinates().length">
+		No providers with valid latitude/longitude were found.
+	</div>
+
+</section>

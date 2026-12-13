@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, ViewChild } from '@angular/core';
+import { Component, inject, NgZone, OnInit, signal, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { DataService } from '../../../core/services/data.service';
 import { Provider } from '../../../model/provider.model';
@@ -29,6 +29,7 @@ import { Role } from '../../../model/roles.enum';
 import { of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { NgForm } from '@angular/forms';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 
 @Component({
@@ -57,7 +58,15 @@ export class EditProviderComponent implements OnInit {
   private userService = inject(UserService)
   private dataService = inject(DataService)
   private router = inject(Router);
+  private ngZone = inject(NgZone);
+  private sanitizer = inject(DomSanitizer);
   productsList = signal<Product[]>([]);
+  private locationWatchdog: ReturnType<typeof setTimeout> | undefined;
+  public isRefreshingLocation = false;
+  public locationError: string | null = null;
+  public readonly displayLatitude = signal<number | null>(null);
+  public readonly displayLongitude = signal<number | null>(null);
+  public readonly mapSrc = signal<SafeResourceUrl>(this.sanitizer.bypassSecurityTrustResourceUrl('about:blank'));
 
 
   // Add this to your class properties
@@ -157,6 +166,7 @@ export class EditProviderComponent implements OnInit {
         this.productsList.set(result.products.content ?? []);
         // You'll need a signal or property to store this (see step 2)
         this.providerCoverage.set(result.coverage);
+        this.setDisplayedLocation(this.provider());
       },
       error: (err) => {
         console.error('Error fetching provider details:', err);
@@ -291,6 +301,10 @@ onCountryChange(countryCode: string): void {
 
   ngOnDestroy(): void {
     this.productsSubscription?.unsubscribe();
+    if (this.locationWatchdog) {
+      clearTimeout(this.locationWatchdog);
+      this.locationWatchdog = undefined;
+    }
     this.reloadTrigger.complete(); // Clean up the subject
   }
 
@@ -302,44 +316,168 @@ onCountryChange(countryCode: string): void {
     }
   }
 
+  requestFreshLocation(provider: Provider): void {
+    if (this.isRefreshingLocation) {
+      return;
+    }
+
+    if (!('geolocation' in navigator)) {
+      this.locationError = 'Geolocation is not supported by your browser.';
+      this.showToast(this.locationError, 'Error');
+      return;
+    }
+
+    this.isRefreshingLocation = true;
+    this.locationError = null;
+
+    if (this.locationWatchdog) {
+      clearTimeout(this.locationWatchdog);
+    }
+
+    this.locationWatchdog = setTimeout(() => {
+      this.ngZone.run(() => {
+        if (this.isRefreshingLocation) {
+          this.isRefreshingLocation = false;
+          this.locationWatchdog = undefined;
+          this.locationError = 'The location request did not respond. Tap again or enable location in browser settings.';
+          this.showToast(this.locationError, 'Error');
+        }
+      });
+    }, 17000);
+
+    navigator.geolocation.getCurrentPosition(
+      (position: GeolocationPosition) => {
+        setTimeout(() => {
+          this.ngZone.run(() => {
+            if (this.locationWatchdog) {
+              clearTimeout(this.locationWatchdog);
+              this.locationWatchdog = undefined;
+            }
+
+            provider.latitude = position.coords.latitude;
+            provider.longitude = position.coords.longitude;
+            this.setDisplayedLocation(provider);
+
+            this.isRefreshingLocation = false;
+            this.showToast('Location updated successfully!', 'Success');
+          });
+        }, 0);
+      },
+      (error: GeolocationPositionError) => {
+        this.ngZone.run(() => {
+          this.isRefreshingLocation = false;
+          this.locationError = error.code === error.PERMISSION_DENIED
+            ? 'Location permission denied. Please enable it in your browser settings.'
+            : error.code === error.TIMEOUT
+              ? 'The location request timed out.'
+              : 'Location information is unavailable.';
+          this.showToast(this.locationError, 'Error');
+        });
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  }
+
   saveChanges(provider: Provider): void {
+    if (!provider?.name?.trim() || !provider?.email?.trim()) {
+      this.showToast('Name and email are required.', 'Error');
+      return;
+    }
+
     console.log('Submitting provider:', provider);
-    // 1. Call the service method, passing the product ID and the entire product object.
+    if (!('geolocation' in navigator)) {
+      this.submitProviderUpdate(provider);
+      return;
+    }
+
+    if (this.locationWatchdog) {
+      clearTimeout(this.locationWatchdog);
+      this.locationWatchdog = undefined;
+    }
+
+    this.locationWatchdog = setTimeout(() => {
+      this.ngZone.run(() => {
+        this.locationWatchdog = undefined;
+        this.submitProviderUpdate(provider);
+      });
+    }, 17000);
+
+    navigator.geolocation.getCurrentPosition(
+      (position: GeolocationPosition) => {
+        setTimeout(() => {
+          this.ngZone.run(() => {
+            if (this.locationWatchdog) {
+              clearTimeout(this.locationWatchdog);
+              this.locationWatchdog = undefined;
+            }
+
+            const latitude = position.coords.latitude;
+            const longitude = position.coords.longitude;
+            provider.latitude = latitude;
+            provider.longitude = longitude;
+            this.setDisplayedLocation(provider);
+
+            this.submitProviderUpdate(provider);
+          });
+        }, 0);
+      },
+      () => {
+        this.ngZone.run(() => {
+          if (this.locationWatchdog) {
+            clearTimeout(this.locationWatchdog);
+            this.locationWatchdog = undefined;
+          }
+          this.submitProviderUpdate(provider);
+        });
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  }
+
+  private submitProviderUpdate(provider: Provider): void {
     this.providersService.updateProvider(provider.id!, provider)
-      // 2. Subscribe to the Observable to trigger the HTTP request and handle the result.
       .subscribe({
         next: (updatedProduct: Provider) => {
-          // This runs if the PUT request is successful (HTTP 200/204)
           console.log('Product updated successfully:', updatedProduct);
-          //alert(`Product ${updatedProduct.name} updated!`);
-          // Optional: Perform additional actions like refreshing the list or navigating.
           if (this.selectedFile) {
             const formData = new FormData();
             formData.append('file', this.selectedFile, this.selectedFile.name);
             this.providersService.updateProviderImage(provider.id!, formData).subscribe({
-              next: (updatedProduct: any) => {
-                console.log('Product image saved successfully!', updatedProduct);
-                // Handle success (e.g., navigate, show notification)
+              next: (savedProviderImage: any) => {
+                console.log('Product image saved successfully!', savedProviderImage);
               },
               error: (err: any) => {
                 console.error('Error saving product:', err);
-                // Handle error
               }
             });
           }
 
         },
         error: (error: any) => {
-          // This runs if the PUT request fails (e.g., HTTP 4xx or 5xx)
           console.error('Error updating product:', error);
           alert('Failed to save product. Check the console for details.');
-          // Optional: Display a user-friendly error message.
         },
         complete: () => {
-          // This runs when the Observable completes (after next or error)
           console.log('Product update stream finished.');
         }
       });
+  }
+
+  private setDisplayedLocation(provider: Provider | null | undefined): void {
+    const latitude = Number(provider?.latitude);
+    const longitude = Number(provider?.longitude);
+
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      this.displayLatitude.set(null);
+      this.displayLongitude.set(null);
+      this.mapSrc.set(this.sanitizer.bypassSecurityTrustResourceUrl('about:blank'));
+      return;
+    }
+
+    this.displayLatitude.set(latitude);
+    this.displayLongitude.set(longitude);
+    const url = `https://maps.google.com/maps?output=embed&q=${latitude},${longitude}&z=15`;
+    this.mapSrc.set(this.sanitizer.bypassSecurityTrustResourceUrl(url));
   }
 
   addProduct() {

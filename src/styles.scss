@@ -1,4 +1,5 @@
 @use '@angular/material' as mat;
+@import 'leaflet/dist/leaflet.css';
 
 // Apply base theme to <html > (supports system preference via 'light dark')
 html {

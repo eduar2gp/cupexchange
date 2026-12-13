@@ -191,6 +191,47 @@
     mat-form-field {
       width: 100%;
     }
+
+    .full-width {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.address-location-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  .address-field {
+    flex: 1;
+  }
+}
+
+.location-refresh-button {
+  margin-top: 8px;
+}
+
+.profile-map {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface-elevated);
+  overflow: hidden;
+
+  .profile-map-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    color: var(--color-text-secondary);
+    border-bottom: 1px solid var(--color-divider);
+  }
+
+  iframe {
+    width: 100%;
+    min-height: 260px;
+    border: 0;
+    display: block;
   }
 }
 

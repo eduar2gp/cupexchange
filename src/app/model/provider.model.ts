@@ -13,4 +13,6 @@ export interface Provider {
   address?: string;
   cashAccounts?: CashAccount[]; // Added to match the nested array
   cashProvider?: boolean;
+  latitude?: number;
+  longitude?: number;
 }

@@ -42,16 +42,42 @@
               <mat-icon matSuffix color="primary">phone</mat-icon>
             </mat-form-field>
 
-            <mat-form-field appearance="outline">
-              <mat-label>Address</mat-label>
-              <input matInput name="address" [(ngModel)]="providerData.address">
-              <mat-icon matSuffix color="primary">location</mat-icon>
-            </mat-form-field>
+            <div class="address-location-field full-width">
+              <mat-form-field appearance="outline" class="address-field">
+                <mat-label>Address</mat-label>
+                <input matInput name="address" [(ngModel)]="providerData.address">
+                <mat-icon matSuffix color="primary">location</mat-icon>
+              </mat-form-field>
+              <button mat-icon-button
+                type="button"
+                class="location-refresh-button"
+                (click)="requestFreshLocation(providerData)"
+                [attr.aria-label]="locationError || 'Refresh current location'"
+                [title]="locationError || 'Refresh current location'">
+                <mat-icon>my_location</mat-icon>
+              </button>
+            </div>
+
+            <div class="profile-map full-width">
+              <div class="profile-map-header">
+                <mat-icon>location_on</mat-icon>
+                <span>
+                  {{ displayLatitude() ?? 'N/A' }}, {{ displayLongitude() ?? 'N/A' }}
+                </span>
+              </div>
+              <iframe
+                [src]="mapSrc()"
+                title="User location map"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                allowfullscreen>
+              </iframe>
+            </div>
           </div>
         </div>
 
         <div class="actions-row">
-          <button mat-flat-button color="primary" type="submit" [disabled]="productForm.invalid">
+          <button mat-flat-button color="primary" type="submit">
             <mat-icon>check_circle</mat-icon>
             <span style="margin-left: 8px;">Save Profile Changes</span>
           </button>
