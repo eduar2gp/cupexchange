@@ -131,9 +131,29 @@ export class TransactionsListComponent implements OnInit {
     return 'neutral';
   }
 
-  getAmountClass(type?: string): string {
-    const t = (type || '').toUpperCase();
-    return (t === 'DEPOSIT') ? 'positive' : (t === 'WITHDRAWAL' || t.includes('FEE')) ? 'negative' : 'neutral-amount';
+  getTradeRowClass(tx: Transaction): string {
+    const rawTradeId = tx?.tradeId;
+    if (rawTradeId === null || rawTradeId === undefined) {
+      return 'trade-row-default';
+    }
+
+    const tradeId = typeof rawTradeId === 'number' ? rawTradeId : Number(rawTradeId);
+    if (!Number.isFinite(tradeId)) {
+      return 'trade-row-default';
+    }
+
+    return tradeId % 2 === 0 ? 'trade-row-even' : 'trade-row-odd';
+  }
+
+  getAmountClass(type?: string, direction?: string): string {
+    const t = (type || '').trim().toUpperCase();
+    const d = (direction || '').trim().toUpperCase();
+
+    if (t === 'DEPOSIT' || d === 'CREDIT') {
+      return 'positive';
+    }
+
+    return (t === 'WITHDRAWAL' || t.includes('FEE') || d === 'DEBIT') ? 'negative' : 'neutral-amount';
   }
 
   getStatusClass(status?: string): string {

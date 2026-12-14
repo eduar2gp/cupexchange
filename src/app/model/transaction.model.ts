@@ -9,6 +9,7 @@ export type TransactionType =
 
 export interface Transaction {
   id: number;
+  tradeId?: number | string | null;
   amount: number;
   currency: string;
   type: TransactionType;

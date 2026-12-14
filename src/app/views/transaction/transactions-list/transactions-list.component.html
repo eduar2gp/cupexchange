@@ -21,7 +21,7 @@
     @else {
     <mat-list class="transactions-list">
       @for (tx of transactions(); track tx.id) {
-      <mat-list-item class="transaction-item">
+      <mat-list-item class="transaction-item" [ngClass]="getTradeRowClass(tx)">
         <div matLine class="transaction-main">
           <div class="transaction-left">
             <div class="type-icon" [ngClass]="getTypeClass(tx.type)">
@@ -46,7 +46,7 @@
             </div>
           </div>
 
-          <div class="amount" [ngClass]="getAmountClass(tx.type)">
+          <div class="amount" [ngClass]="getAmountClass(tx.type, tx.direction)">
             <span class="sign">{{ isWithdrawal(tx.type, tx.direction) ? '-' : '' }}</span>
             <span class="value">{{ tx.amount | number:'1.2-8' }}</span>
             <span class="currency">{{ tx.currency }}</span>

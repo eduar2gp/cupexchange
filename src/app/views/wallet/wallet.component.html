@@ -19,9 +19,9 @@
   <!-- Empty State -->
   <div class="empty-state">
     <mat-icon class="empty-icon">account_balance_wallet</mat-icon>
-    <h3>No se encontraron billeteras</h3>
-    <p>Get started by creating your first wallet</p>
-    <button mat-raised-button color="primary" (click)="navigateToNewWallet()">
+    <h3>{{ 'NO_WALLETS' | translate }}</h3>
+    <p>{{ 'CREATE_FIRST_WALLET' | translate }}</p>
+    <button mat-raised-button color="primary" class="empty-cta-btn" (click)="navigateToNewWallet()">
       <mat-icon>add</mat-icon>
       {{ 'CREATE_WALLET' | translate }}
     </button>
