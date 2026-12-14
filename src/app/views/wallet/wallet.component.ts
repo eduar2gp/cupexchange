@@ -15,6 +15,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { NavigationDecisionService } from '../../../app/core/services/navigation-decision.service'
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../app/views/shared/confirm-dialog/confirm-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
+import { TradingPair } from '../../model/trading_pair';
 
 @Component({
   standalone: true,
@@ -45,6 +46,8 @@ export class WalletComponent implements OnInit, OnDestroy {
 
   private walletService = inject(WalletService);   
   wallets = signal<Wallet[]>([]);
+  hasAllWallets = signal<boolean>(false);
+  allCurrencies: TradingPair[] = [];
   private router = inject(Router);
   private updateSubscription!: Subscription;
   lastWalletsCallTime: string | null = null;
@@ -59,6 +62,9 @@ export class WalletComponent implements OnInit, OnDestroy {
   }
 
   loadWalletsOnInit(): void {
+    const pairsJson = localStorage.getItem('CURRENCIES_PAIRS');
+    this.allCurrencies = pairsJson ? JSON.parse(pairsJson) as TradingPair[] : [];
+
     const walletsJson = localStorage.getItem('WALLETS');
     // Check if an update is forced OR if the local storage is empty/null
     if (this.dataService.isUpdateRequired() || !walletsJson) {     
@@ -73,6 +79,7 @@ export class WalletComponent implements OnInit, OnDestroy {
     try {
       const loadedWallets = JSON.parse(cachedData) as Wallet[];
       this.wallets.set(loadedWallets);
+      this.updateWalletCoverage(loadedWallets);
       this.lastWalletsCallTime = this.walletService.getLastWalletsCallTime();
     } catch (error) {
       console.error("Error parsing wallets from localStorage", error);
@@ -102,14 +109,44 @@ export class WalletComponent implements OnInit, OnDestroy {
         // 'data' contains the Wallet[] returned by getWallets
         this.dataService.walletUpdateCompleted()
         this.wallets.set(data);
+        this.updateWalletCoverage(data);
         localStorage.setItem('WALLETS', JSON.stringify(data));
         this.lastWalletsCallTime = this.walletService.getLastWalletsCallTime();
       },
       error: (err) => {
         console.error('Error fetching wallets:', err); // Changed 'providers' to 'wallets'
         this.wallets.set([]);
+        this.updateWalletCoverage([]);
       }
     });
+  }
+
+  private updateWalletCoverage(wallets: Wallet[]): void {
+    if (!this.allCurrencies.length) {
+      this.hasAllWallets.set(false);
+      return;
+    }
+
+    const walletCurrencyCodes = new Set(wallets.map((w) => w.currencyCode));
+
+    const availableCurrencies = this.allCurrencies.reduce(
+      (acc, pair) => {
+        const currencyCode = pair.viewValue;
+
+        if (!walletCurrencyCodes.has(currencyCode) && !acc.availableSet.has(currencyCode)) {
+          acc.availableSet.add(currencyCode);
+          acc.available.push(pair);
+        }
+
+        return acc;
+      },
+      {
+        availableSet: new Set<string>(),
+        available: [] as TradingPair[]
+      }
+    );
+
+    this.hasAllWallets.set(availableCurrencies.available.length === 0);
   }
 
   ngOnDestroy(): void {

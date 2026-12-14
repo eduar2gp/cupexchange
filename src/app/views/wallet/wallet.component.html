@@ -9,10 +9,12 @@
       <button mat-icon-button (click)="fetchWallets()" title="Refresh wallets">
         <mat-icon>refresh</mat-icon>
       </button>
-      <button class="add-btn" (click)="navigateToNewWallet()">
-        <mat-icon>wallet</mat-icon>
+      @if (!hasAllWallets()) {
+      <button mat-raised-button color="primary" class="empty-cta-btn" (click)="navigateToNewWallet()">
+        <mat-icon>add</mat-icon>
         {{ 'CREATE_WALLET' | translate }}
       </button>
+      }
     </div>
   </header>
   @if (wallets().length === 0) {
@@ -35,11 +37,7 @@
       <div class="wallet-header">
         <div class="currency-info">
           <div class="currency-icon">
-            <img
-              class="currency-image"
-              [src]="getCurrencyImage(wallet.currencyCode)"
-              alt=""
-            >
+            <img class="currency-image" [src]="getCurrencyImage(wallet.currencyCode)" alt="">
           </div>
         </div>
       </div>

@@ -27,7 +27,8 @@
             ],
             "allowedCommonJsDependencies": [
               "sockjs-client",
-              "@stomp/stompjs"
+              "@stomp/stompjs",
+              "leaflet"
             ],
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
