@@ -362,6 +362,7 @@ span {
 /* Empty State */
 .empty-state {
   text-align: center;
+  box-sizing: border-box;
   width: min(100%, 420px);
   margin: 0 auto;
   padding: 48px 24px;
