@@ -15,6 +15,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatButtonModule } from '@angular/material/button';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-providers-list',
@@ -24,7 +25,8 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
     MatIconModule, 
     MatDividerModule, 
     MatButtonModule, 
-    MatPaginatorModule
+    MatPaginatorModule,
+    TranslateModule
   ],
   templateUrl: './providers-list.component.html',
   styleUrl: './providers-list.component.scss',
@@ -84,6 +86,15 @@ export class ProvidersListComponent {
   onClick(provider: Provider) {
     this.dataService.updateProvider(provider);
     this.router.navigate(['/edit-provider']);
+  }
+
+  onProviderImageError(event: Event): void {
+    const image = event.currentTarget as HTMLImageElement;
+    const fallbackImage = 'assets/icons/user.jpg';
+
+    if (!image.src.endsWith(fallbackImage)) {
+      image.src = fallbackImage;
+    }
   }
 
   addProvider() {

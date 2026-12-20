@@ -1,6 +1,49 @@
-<mat-sidenav-container fullscreen>
+<mat-toolbar class="app-toolbar">
+  <div class="toolbar-left-controls">
+    <button mat-icon-button (click)="sidenav.toggle()" aria-label="Toggle sidenav"
+      [attr.data-intro]="'LOGIN_TUTORIAL.TRANSACTIONS' | translate" data-step="6" matBadge matBadgeHidden="true">
+      <mat-icon>menu</mat-icon>
+    </button>
+  </div>
+  <div class="toolbar-center-controls">
+    <mat-form-field appearance="outline" class="compact-select-clean">
+      <mat-icon matPrefix>paid</mat-icon>
+      <!--<mat-label>{{ 'TRADE' | translate }}</mat-label>-->
+      <mat-select [ngModel]="selectedPair" (ngModelChange)="onPairSelect($event)"
+        [ngModelOptions]="{standalone: true}">
+        @for (pair of availablePairs; track pair.value) {
+        <mat-option [value]="pair" class="pair-option">
+          <span class="pair-option-content">
+            <img [src]="getBaseCurrencyImage(pair.value)" class="pair-logo" alt="">
+            <span class="pair-text">{{ formatPairDisplay(pair.value) }}</span>
+            <img [src]="getQuoteCurrencyImage(pair.value)" class="pair-logo" alt="">
+          </span>
+        </mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+  <div class="toolbar-right-controls">
+    <span class="toolbar-title">{{ title() }}</span>
+    <button mat-icon-button
+      *ngIf="!hasStoredLocation()"
+      (click)="requestLocation()"
+      [disabled]="isLoading()"
+      [attr.aria-label]="errorMessage() || 'Update current location'"
+      [title]="errorMessage() || 'Update current location'">
+      <mat-icon>{{ isLoading() ? 'sync' : 'my_location' }}</mat-icon>
+    </button>
+    <button mat-icon-button routerLink="/notifications" routerLinkActive="active"
+      [matBadge]="notificationCount$ | async" [matBadgeHidden]="(notificationCount$ | async) === 0"
+      matBadgeColor="warn" aria-label="View notifications"
+      [attr.data-intro]="'LOGIN_TUTORIAL.NOTIFICATIONS' | translate" data-step="7">
+      <mat-icon>notifications</mat-icon>
+    </button>
+  </div>
+</mat-toolbar>
+<mat-sidenav-container class="app-sidenav-container">
   <!-- Left sidenav -->
-  <mat-sidenav #sidenav mode="over" opened="false" position="start">
+  <mat-sidenav #sidenav [mode]="isWideScreen ? 'side' : 'over'" [opened]="isWideScreen" position="start">
     <div class="menu-header">
       <h3>Menu</h3>
     </div>
@@ -37,7 +80,7 @@
         <mat-icon matListItemIcon>store</mat-icon>
         <span matListItemTitle>{{ 'MY_STORE' | translate }}</span>
       </a>
-      <a *appFeatureFlag="'exchange'" mat-list-item routerLink="/add-order" (click)="checkWalletsAndNavigate()" routerLinkActive="active">
+      <a *appFeatureFlag="'exchange'" mat-list-item (click)="checkWalletsAndNavigate()" routerLinkActive="active">
         <mat-icon matListItemIcon>add_circle</mat-icon>
         <span matListItemTitle>{{ 'NEW_ORDER' | translate }}</span>
       </a>
@@ -69,50 +112,6 @@
   </mat-sidenav>
   <!-- Main content -->
   <mat-sidenav-content class="sidenav-content">
-    <!-- Top toolbar -->
-    <mat-toolbar class="app-toolbar">
-      <div class="toolbar-left-controls">
-        <button mat-icon-button (click)="sidenav.toggle()" aria-label="Toggle sidenav"
-          [attr.data-intro]="'LOGIN_TUTORIAL.TRANSACTIONS' | translate" data-step="6" matBadge matBadgeHidden="true">
-          <mat-icon>menu</mat-icon>
-        </button>
-      </div>
-      <div class="toolbar-center-controls">
-        <mat-form-field appearance="outline" class="compact-select-clean">
-          <mat-icon matPrefix>paid</mat-icon>
-          <!--<mat-label>{{ 'TRADE' | translate }}</mat-label>-->
-          <mat-select [ngModel]="selectedPair" (ngModelChange)="onPairSelect($event)"
-            [ngModelOptions]="{standalone: true}">
-            @for (pair of availablePairs; track pair.value) {
-            <mat-option [value]="pair" class="pair-option">
-              <span class="pair-option-content">
-                <img [src]="getBaseCurrencyImage(pair.value)" class="pair-logo" alt="">
-                <span class="pair-text">{{ formatPairDisplay(pair.value) }}</span>
-                <img [src]="getQuoteCurrencyImage(pair.value)" class="pair-logo" alt="">
-              </span>
-            </mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-      </div>
-      <div class="toolbar-right-controls">
-        <span class="toolbar-title">{{ title() }}</span>
-        <button mat-icon-button
-          *ngIf="!hasStoredLocation()"
-          (click)="requestLocation()"
-          [disabled]="isLoading()"
-          [attr.aria-label]="errorMessage() || 'Update current location'"
-          [title]="errorMessage() || 'Update current location'">
-          <mat-icon>{{ isLoading() ? 'sync' : 'my_location' }}</mat-icon>
-        </button>
-        <button mat-icon-button routerLink="/notifications" routerLinkActive="active"
-          [matBadge]="notificationCount$ | async" [matBadgeHidden]="(notificationCount$ | async) === 0"
-          matBadgeColor="warn" aria-label="View notifications"
-          [attr.data-intro]="'LOGIN_TUTORIAL.NOTIFICATIONS' | translate" data-step="7">
-          <mat-icon>notifications</mat-icon>
-        </button>
-      </div>
-    </mat-toolbar>
     <!-- SECONDARY QUICK ACCESS TOOLBAR -->
     <mat-toolbar class="quick-access-toolbar" *ngIf="authService.isAuthenticated()">
       <a *appHasRole="[Role.Admin]" mat-button routerLink="/account-provider-balances" routerLinkActive="active-link"
@@ -152,10 +151,12 @@
       </div>
     </div>
     <!-- Page content -->
-    <main class="main-content">
+    <main class="main-content" [class.sidenav-open]="sidenav.opened">
       <router-outlet></router-outlet>
     </main>
-    <mat-toolbar class="bottom-nav">
+  </mat-sidenav-content>
+</mat-sidenav-container>
+<mat-toolbar class="bottom-nav">
       <a *appFeatureFlag="'ecommerce'" mat-button routerLink="/ecommerce-dashboard" routerLinkActive="active"
         [routerLinkActiveOptions]="{exact: true}" class="nav-item"
         [attr.data-intro]="'LOGIN_TUTORIAL.STORE' | translate" data-step="1">
@@ -181,6 +182,4 @@
         <mat-icon>add_shopping_cart</mat-icon>
         <!-- <span matListItemTitle>{{ 'MY_CART' | translate }}</span> -->
       </a>
-    </mat-toolbar>
-  </mat-sidenav-content>
-</mat-sidenav-container>
+</mat-toolbar>

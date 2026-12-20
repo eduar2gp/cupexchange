@@ -285,6 +285,33 @@ span {
   color: var(--color-text);
 }
 
+.empty-cta-btn {
+  border: 1px solid color-mix(in srgb, var(--color-primary) 40%, var(--color-border));
+  border-radius: 12px;
+  padding: 0 18px;
+  height: 44px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--color-primary) 22%, transparent);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.empty-cta-btn:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--color-primary) 65%, var(--color-border));
+  box-shadow: 0 12px 24px color-mix(in srgb, var(--color-primary) 30%, transparent);
+}
+
+.empty-cta-btn mat-icon {
+  margin-right: 6px;
+}
+
+.dark-theme .empty-cta-btn {
+  border-color: color-mix(in srgb, var(--color-primary) 72%, var(--color-border));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-primary) 35%, transparent),
+              0 10px 24px color-mix(in srgb, var(--color-primary) 40%, transparent);
+}
+
 .add-btn {
   background-color: var(--color-primary);
   color: #ffffff;

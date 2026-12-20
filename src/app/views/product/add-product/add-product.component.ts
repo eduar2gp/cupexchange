@@ -7,6 +7,7 @@ import { DataService } from '../../../core/services/data.service';
 import { Observable, Subscription } from 'rxjs';
 import { Provider } from '../../../model/provider.model';
 import { environment } from '../../../../environments/environment'
+import { TranslateModule } from '@ngx-translate/core';
 
 // 💡 Removed API_URL constant since the service now handles it
 
@@ -14,7 +15,7 @@ import { environment } from '../../../../environments/environment'
   selector: 'app-add-product-form-component',
   standalone: true,
   // 💡 Removed HttpClientModule since the service is root-provided and handles HTTP
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TranslateModule],
   templateUrl: './add-product.component.html',
   styleUrl: './add-product.component.css'
 })

@@ -1,14 +1,18 @@
 /* GLOBAL & SIDENAV */
 
-mat-sidenav-container[fullscreen] {
-  height: 100dvh;
+:host {
+  --bottom-nav-offset: max(2px, calc(env(safe-area-inset-bottom, 0px) * 0.35));
+}
+
+.app-sidenav-container {
+  height: max(0px, calc(100dvh - 46px - 56px - var(--bottom-nav-offset) - 8px));
   width: 100vw;
 }
 
-mat-sidenav-container[fullscreen] mat-sidenav-content {
+.app-sidenav-container mat-sidenav-content {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
   background-color: var(--color-background);
@@ -16,6 +20,8 @@ mat-sidenav-container[fullscreen] mat-sidenav-content {
 
 mat-sidenav {
   width: 280px;
+  margin: 0;
+  border-radius: 0;
   background-color: var(--color-surface-elevated);
   border-right: 1px solid var(--color-border);
   box-shadow: 4px 0 12px rgba(0, 0, 0, 0.1);
@@ -42,8 +48,10 @@ mat-sidenav {
 
     a[mat-list-item] {
       height: 52px;
-      border-radius: 8px;
-      margin: 4px 10px;
+      width: 100%;
+      box-sizing: border-box;
+      border-radius: 0;
+      margin: 0;
       transition: background-color 0.2s ease;
 
       // Default Title Color
@@ -85,6 +93,7 @@ mat-sidenav {
   flex: 0 0 auto;
   z-index: 10;
   height: 46px;
+  min-height: 46px;
   background-color: var(--color-surface-elevated);
   border-bottom: 1px solid var(--color-border);
   backdrop-filter: blur(8px);
@@ -159,6 +168,14 @@ mat-sidenav {
     width: 66.66%;
     max-width: 1200px;
   }
+
+  .main-content.sidenav-open {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border-left: 0;
+    border-right: 0;
+  }
 }
 
 /* TRADE PAGE */
@@ -231,8 +248,7 @@ mat-sidenav {
 /* BOTTOM NAV */
 .bottom-nav {
   position: fixed;
-  bottom: 6px;
-  bottom: max(2px, calc(env(safe-area-inset-bottom, 0px) * 0.35));
+  bottom: var(--bottom-nav-offset);
   left: 8px;
   right: 8px;
   width: auto !important;

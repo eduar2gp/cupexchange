@@ -102,6 +102,11 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
 
   // Trading pairs
   availablePairs: TradingPair[] = [];
+  isWideScreen = false;
+  private wideScreenQuery?: MediaQueryList;
+  private readonly wideScreenChangeHandler = (event: MediaQueryListEvent) => {
+    this.isWideScreen = event.matches;
+  };
 
   private readonly STORAGE_KEY = 'preferredTradingPairCode';
   private readonly USER_PROFILE_STORAGE_KEY = 'USER_PROFILE_DATA';
@@ -139,6 +144,9 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
     this.themeService.initTheme();
     // 2. CRITICAL FIX: Only run browser-specific setup on the client
     if (isPlatformBrowser(this.platformId)) {
+      this.wideScreenQuery = window.matchMedia('(min-width: 1200px)');
+      this.isWideScreen = this.wideScreenQuery.matches;
+      this.wideScreenQuery.addEventListener('change', this.wideScreenChangeHandler);
       if (!this.hasStoredLocation()) {
         this.requestLocation();
       }
@@ -163,7 +171,12 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
 
     this.routerSubscription = this.router.events
       .pipe(filter(event => event instanceof NavigationEnd))
-      .subscribe(() => this.sidenav?.close());
+      .subscribe(() => {
+        const isNewOrderFlow = ['/add-order', '/add-wallet'].includes(this.router.url);
+        if (!this.isWideScreen && !isNewOrderFlow) {
+          this.sidenav?.close();
+        }
+      });
 
     if (!localStorage.getItem('tutorial_seen')) {
       setTimeout(async () => {
@@ -211,6 +224,7 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
       clearTimeout(this.locationWatchdog);
     }
     this.routerSubscription?.unsubscribe();
+    this.wideScreenQuery?.removeEventListener('change', this.wideScreenChangeHandler);
     if (this.fcmSubscription) {
       this.fcmSubscription.unsubscribe(); // Still critical to unsubscribe from the Subject
     }
@@ -546,7 +560,6 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
   }
 
   checkWalletsAndNavigate() {
-    this.sidenav.close();
     const walletsExist = this.navigationDecisionService
       .verifyWallets(this.pairSelectionService.getCurrentPair()?.value);
     if (walletsExist) {

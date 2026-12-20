@@ -1,8 +1,8 @@
 <div class="list-container">
   <div class="header-actions">
-    <button mat-flat-button color="primary" (click)="addProvider()">
+    <button mat-flat-button color="primary" class="empty-cta-btn" (click)="addProvider()">
       <mat-icon>add</mat-icon>
-      Add Provider
+      {{ 'PROVIDER.ADD_PROVIDER' | translate }}
     </button>
   </div>
 
@@ -22,12 +22,10 @@
   <mat-nav-list class="provider-list">
     @for (provider of providers(); track trackById($index, provider)) {
       <mat-list-item (click)="onClick(provider)" class="provider-item">
-        <img matListItemAvatar [src]="provider.profileImageUrl || 'assets/default-avatar.png'" [alt]="provider.name">
-        
+        <img matListItemAvatar [src]="provider.profileImageUrl || 'assets/icons/user.jpg'" [alt]="provider.name"
+          (error)="onProviderImageError($event)">
         <span matListItemTitle class="provider-name">{{provider.name}}</span>
         <span matListItemLine class="provider-email">{{provider.email}}</span>
-        
-        <mat-icon matListItemMeta class="chevron">chevron_right</mat-icon>
       </mat-list-item>
       <mat-divider></mat-divider>
     } @empty {

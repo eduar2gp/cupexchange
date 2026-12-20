@@ -53,6 +53,7 @@
       </div>
 
       <div class="file-upload-section">
+        <p class="file-upload-label">{{ 'PROVIDER.PROFILE_IMAGE' | translate }}</p>
         <input type="file" hidden (change)="onFileSelected($event)" accept="image/*" #fileInput />
 
         <button type="button" mat-stroked-button (click)="fileInput.click()">

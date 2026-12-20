@@ -1,12 +1,14 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { DataService } from '../../../core/services/data.service';
-import { map, Observable } from 'rxjs';
+import { finalize, map, Observable, switchMap } from 'rxjs';
 import { Product, ProductImage, ProductPrice } from '../../../model/product.model';
 import { Provider } from '../../../model/provider.model';
 import { AsyncPipe } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { FormsModule } from '@angular/forms';
@@ -14,11 +16,13 @@ import { ProductsService } from '../../../core/services/products.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { Category } from '../../../model/category.model';
 import { MatSelectModule } from '@angular/material/select';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { DialogMessageComponent } from '../../shared/dialog-message/dialog-message.component';
 
 @Component({
   standalone: true,
   selector: 'app-product-card',
-  imports: [AsyncPipe, MatFormFieldModule, MatInputModule, MatSelectModule, FormsModule, MatIconModule, MatCardModule, MatDividerModule],
+  imports: [AsyncPipe, MatFormFieldModule, MatInputModule, MatSelectModule, FormsModule, MatIconModule, MatCardModule, MatDividerModule, MatButtonModule, TranslateModule],
   templateUrl: './edit-product.component.html',
   styleUrl: './edit-product.component.scss'
 })
@@ -28,9 +32,12 @@ export class EditProductComponent implements OnInit {
   providerData$!: Observable<Provider | null>;
   selectedFiles: File[] = [];
   readonly categories = signal<Category[]>([]);
+  readonly isSaving = signal(false);
 
   private productsService = inject(ProductsService);
   private categoryService = inject(CategoryService);
+  private dialog = inject(MatDialog);
+  private translate = inject(TranslateService);
 
   constructor(private dataService: DataService) {
     this.productData$ = this.dataService.currentProduct.pipe(
@@ -127,6 +134,7 @@ export class EditProductComponent implements OnInit {
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     this.selectedFiles = Array.from(input.files ?? []);
+    input.value = '';
     if (this.selectedFiles.length > 0) {
       console.log('files selected:', this.selectedFiles.length);
     }
@@ -134,6 +142,10 @@ export class EditProductComponent implements OnInit {
 
   // Method called when the form is submitted
   saveProduct(product: Product): void {
+    if (this.isSaving()) {
+      return;
+    }
+
     const normalizedImages = this.normalizeImages(product.images, product.productImageUrl);
     const primaryImageUrl = normalizedImages.find(image => image.isPrimary)?.imageUrl;
 
@@ -151,45 +163,43 @@ export class EditProductComponent implements OnInit {
       productImageUrl: primaryImageUrl
     };
 
-    console.log('Submitting product:', payload);
-    // 1. Call the service method with a PriceDTO-compatible prices array.
-    this.productsService.updateProduct(product.id!, payload)
-      // 2. Subscribe to the Observable to trigger the HTTP request and handle the result.
-      .subscribe({
-        next: (updatedProduct: Product) => {
-          // This runs if the PUT request is successful (HTTP 200/204)
-          console.log('Product updated successfully:', updatedProduct);
-          //alert(`Product ${updatedProduct.name} updated!`);
-          // Optional: Perform additional actions like refreshing the list or navigating.
-        
-          if (this.selectedFiles.length > 0) {
-            const formData = new FormData();
-            this.selectedFiles.forEach((file) => {
-              formData.append('files', file, file.name);
-            });
-            this.productsService.saveProductWithImage(product.id!, formData).subscribe({
-              next: (updatedProduct: any) => {
-                console.log('Product image saved successfully!', updatedProduct);
-                // Handle success (e.g., navigate, show notification)
-              },
-              error: (err: any) => {
-                console.error('Error saving product:', err);
-                // Handle error
-              }
-            });
-          }
+    const files = [...this.selectedFiles];
+    let uploadingImages = false;
+    this.isSaving.set(true);
 
-        },
-        error: (error: any) => {
-          // This runs if the PUT request fails (e.g., HTTP 4xx or 5xx)
-          console.error('Error updating product:', error);
-          alert('Failed to save product. Check the console for details.');
-          // Optional: Display a user-friendly error message.
-        },
-        complete: () => {
-          // This runs when the Observable completes (after next or error)
-          console.log('Product update stream finished.');
+    this.productsService.updateProduct(product.id!, payload).pipe(
+      switchMap(updatedProduct => {
+        if (files.length === 0) {
+          return [updatedProduct];
         }
-      });    
+
+        uploadingImages = true;
+        const formData = new FormData();
+        files.forEach(file => formData.append('files', file, file.name));
+        return this.productsService.saveProductWithImage(product.id!, formData);
+      }),
+      finalize(() => this.isSaving.set(false))
+    ).subscribe({
+      next: () => {
+        this.selectedFiles = [];
+        this.dialog.open(DialogMessageComponent, {
+          data: {
+            title: this.translate.instant('PRODUCT.SAVE_SUCCESS_TITLE'),
+            message: this.translate.instant('PRODUCT.SAVE_SUCCESS_MESSAGE')
+          }
+        });
+      },
+      error: error => {
+        console.error('Error saving product:', error);
+        this.dialog.open(DialogMessageComponent, {
+          data: {
+            title: this.translate.instant('PRODUCT.SAVE_ERROR_TITLE'),
+            message: this.translate.instant(uploadingImages
+              ? 'PRODUCT.IMAGE_UPLOAD_ERROR_MESSAGE'
+              : 'PRODUCT.SAVE_ERROR_MESSAGE')
+          }
+        });
+      }
+    });
   }
 }

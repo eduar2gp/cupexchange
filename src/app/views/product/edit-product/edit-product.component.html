@@ -1,9 +1,9 @@
 <div class="edit-container">
   @if (providerData$ | async; as provider) {
   <div class="provider-banner">
-    <img [src]="provider.profileImageUrl" class="provider-avatar" alt="provider branding" />
+    <img [src]="provider.profileImageUrl" class="provider-avatar" [alt]="'PRODUCT.PROVIDER_BRANDING' | translate" />
     <div class="banner-text">
-      <span class="mat-caption">Managing Catalog for</span>
+      <span class="mat-caption">{{ 'PRODUCT.MANAGING_CATALOG_FOR' | translate }}</span>
       <h2>{{ provider.name }}</h2>
     </div>
   </div>
@@ -13,8 +13,8 @@
   <mat-card class="product-card" appearance="outlined">
     <mat-card-header>
       <mat-icon mat-card-avatar color="primary">inventory_2</mat-icon>
-      <mat-card-title>Edit Product Information</mat-card-title>
-      <mat-card-subtitle>Update pricing, images, and description</mat-card-subtitle>
+      <mat-card-title>{{ 'PRODUCT.EDIT_PRODUCT' | translate }}</mat-card-title>
+      <mat-card-subtitle>{{ 'PRODUCT.EDIT_SUBTITLE' | translate }}</mat-card-subtitle>
     </mat-card-header>
 
     <mat-card-content>
@@ -22,21 +22,21 @@
 
         <div class="layout-grid">
           <div class="image-section">
-            <div class="image-preview-wrapper" (click)="fileInput.click()">
-              <img [src]="getPrimaryImageUrl(product)" class="main-preview" alt="product preview" />
+            <div class="image-preview-wrapper" (click)="!isSaving() && fileInput.click()">
+              <img [src]="getPrimaryImageUrl(product)" class="main-preview" [alt]="'PRODUCT.PRODUCT_PREVIEW' | translate" />
               <div class="overlay">
                 <mat-icon>cloud_upload</mat-icon>
-                <span>Change Images</span>
+                <span>{{ 'PRODUCT.CHANGE_IMAGES' | translate }}</span>
               </div>
             </div>
-            <input type="file" hidden (change)="onFileSelected($event)" accept="image/*" multiple #fileInput>
-            <p class="image-hint">Click image to upload one or more images</p>
+            <input type="file" hidden (change)="onFileSelected($event)" [disabled]="isSaving()" accept="image/*" multiple #fileInput>
+            <p class="image-hint">{{ 'PRODUCT.UPLOAD_IMAGES_HINT' | translate }}</p>
             @if (selectedFiles.length > 0) {
-            <p class="image-hint">{{ selectedFiles.length }} file(s) selected</p>
+            <p class="image-hint">{{ 'PRODUCT.FILES_SELECTED' | translate: { count: selectedFiles.length } }}</p>
             }
 
             @if ((product.images?.length ?? 0) > 0) {
-            <div class="image-gallery" aria-label="Product image gallery">
+            <div class="image-gallery" [attr.aria-label]="'PRODUCT.IMAGE_GALLERY' | translate">
               @for (image of product.images ?? []; track image.id ?? image.imageUrl ?? $index; let index = $index) {
               <div class="image-gallery__item" [class.image-gallery__item--primary]="image.isPrimary">
                 <img [src]="image.imageUrl" [alt]="image.altText || product.name" class="image-gallery__thumb" />
@@ -44,13 +44,13 @@
                 <div class="image-gallery__meta">
                   <button mat-stroked-button type="button" color="primary" (click)="setPrimaryImage(product, index)" [disabled]="image.isPrimary">
                     @if (image.isPrimary) {
-                    Primary
+                    {{ 'PRODUCT.PRIMARY_IMAGE' | translate }}
                     } @else {
-                    Set Primary
+                    {{ 'PRODUCT.SET_PRIMARY_IMAGE' | translate }}
                     }
                   </button>
 
-                  <button mat-icon-button type="button" color="warn" (click)="removeImage(product, index)" aria-label="Remove image">
+                  <button mat-icon-button type="button" color="warn" (click)="removeImage(product, index)" [attr.aria-label]="'PRODUCT.REMOVE_IMAGE' | translate">
                     <mat-icon>delete</mat-icon>
                   </button>
                 </div>
@@ -62,19 +62,19 @@
 
           <div class="details-section">
             <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Product Name</mat-label>
+              <mat-label>{{ 'PRODUCT.PRODUCT_NAME' | translate }}</mat-label>
               <input matInput name="name" [(ngModel)]="product.name" required>
               <mat-icon matSuffix>label</mat-icon>
             </mat-form-field>
 
             <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Stock quantity</mat-label>
+              <mat-label>{{ 'PRODUCT.PRODUCT_STOCK_QUANTITY' | translate }}</mat-label>
               <input matInput name="stockQuantity" [(ngModel)]="product.stockQuantity" type="number" min="0" required>
               <mat-icon matSuffix>inventory</mat-icon>
             </mat-form-field>
 
             <mat-form-field appearance="outline" class="full-width category-select">
-              <mat-label>Categories</mat-label>
+              <mat-label>{{ 'PRODUCT.CATEGORIES' | translate }}</mat-label>
               <mat-select name="categoryIds" [(ngModel)]="product.category_id" multiple
                 (ngModelChange)="onCategorySelectionChange(product, $event)">
                 @for (category of categories(); track category.id) {
@@ -84,47 +84,47 @@
             </mat-form-field>
 
             @if (product.categories?.length) {
-            <div class="selected-categories" aria-label="Selected product categories">
+            <div class="selected-categories" [attr.aria-label]="'PRODUCT.SELECTED_CATEGORIES' | translate">
               @for (category of product.categories; track category.id) {
               <span class="category-chip">{{ category.name }}</span>
               }
             </div>
             }
 
-            <section class="price-list" aria-label="Product prices">
+            <section class="price-list" [attr.aria-label]="'PRODUCT.PRICES' | translate">
               <div class="price-list__header">
-                <span>Prices</span>
+                <span>{{ 'PRODUCT.PRICES' | translate }}</span>
                 <button mat-button type="button" color="primary" (click)="addPrice(product)">
                   <mat-icon>add</mat-icon>
-                  Add price
+                  {{ 'PRODUCT.ADD_PRICE' | translate }}
                 </button>
               </div>
 
               @for (price of product.prices ?? []; track $index; let index = $index) {
               <div class="price-list__row">
                 <mat-form-field appearance="outline" class="price-list__currency">
-                  <mat-label>Currency</mat-label>
+                  <mat-label>{{ 'PRODUCT.CURRENCY' | translate }}</mat-label>
                   <input matInput [name]="'currencyCode-' + index" [(ngModel)]="price.currencyCode" maxlength="3" required>
                 </mat-form-field>
 
                 <mat-form-field appearance="outline" class="price-list__amount">
-                  <mat-label>Price</mat-label>
+                  <mat-label>{{ 'PRODUCT.PRICE' | translate }}</mat-label>
                   <input matInput [name]="'price-' + index" [(ngModel)]="price.price" type="number" placeholder="0.00" min="0.01" step="0.01" required>
                 </mat-form-field>
 
-                <button mat-icon-button type="button" color="warn" (click)="removePrice(product, index)" [disabled]="(product.prices?.length ?? 0) === 1" aria-label="Remove price">
+                <button mat-icon-button type="button" color="warn" (click)="removePrice(product, index)" [disabled]="(product.prices?.length ?? 0) === 1" [attr.aria-label]="'PRODUCT.REMOVE_PRICE' | translate">
                   <mat-icon>delete</mat-icon>
                 </button>
               </div>
               }
 
               @if (!(product.prices?.length)) {
-              <p class="price-list__empty">Add at least one currency price.</p>
+              <p class="price-list__empty">{{ 'PRODUCT.ADD_PRICE_REQUIRED' | translate }}</p>
               }
             </section>
 
             <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Description</mat-label>
+              <mat-label>{{ 'PRODUCT.PRODUCT_DESCRIPTION' | translate }}</mat-label>
               <textarea matInput name="description" [(ngModel)]="product.description" rows="4"></textarea>
             </mat-form-field>
           </div>
@@ -133,10 +133,10 @@
         <mat-divider></mat-divider>
 
         <div class="form-actions">
-          <button mat-button type="button" color="warn">Discard Changes</button>
-          <button mat-flat-button color="primary" type="submit" [disabled]="productForm.invalid">
+          <button mat-button type="button" color="warn">{{ 'PRODUCT.DISCARD_CHANGES' | translate }}</button>
+          <button mat-flat-button color="primary" type="submit" [disabled]="productForm.invalid || isSaving()">
             <mat-icon>check</mat-icon>
-            Save Product
+            {{ (isSaving() ? 'PRODUCT.SAVING' : 'PRODUCT.SAVE_PRODUCT') | translate }}
           </button>
         </div>
       </form>

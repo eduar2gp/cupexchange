@@ -4,6 +4,7 @@ import { Subscription } from 'rxjs';
 import { ProvidersService } from '../../../core/services/providers.service';
 import { Provider } from '../../../model/provider.model';
 import { TranslateModule } from '@ngx-translate/core';
+import { Router } from '@angular/router';
 
 @Component({
   standalone: true,
@@ -18,6 +19,7 @@ export class ProvidersMapComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly defaultZoom = 6.25;
 
   private readonly providersService = inject(ProvidersService);
+  private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
   private providersSub?: Subscription;
   private leaflet?: typeof import('leaflet');
@@ -27,6 +29,19 @@ export class ProvidersMapComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly isLoading = signal<boolean>(true);
   readonly providersWithCoordinates = signal<Provider[]>([]);
   readonly loadError = signal<string | null>(null);
+  private readonly providerPopupClickHandler = (event: MouseEvent): void => {
+    const target = event.target;
+    if (!(target instanceof Element)) {
+      return;
+    }
+
+    const link = target.closest<HTMLAnchorElement>('.provider-popup-name');
+    const providerId = link?.dataset['providerId'];
+    if (link && providerId) {
+      event.preventDefault();
+      void this.router.navigate(['/', providerId]);
+    }
+  };
 
   ngOnInit(): void {
     this.loadProviders();
@@ -34,10 +49,12 @@ export class ProvidersMapComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.initializeMap();
+    this.mapContainer?.nativeElement.addEventListener('click', this.providerPopupClickHandler);
   }
 
   ngOnDestroy(): void {
     this.providersSub?.unsubscribe();
+    this.mapContainer?.nativeElement.removeEventListener('click', this.providerPopupClickHandler);
     this.map?.remove();
   }
 
@@ -143,12 +160,16 @@ export class ProvidersMapComponent implements OnInit, AfterViewInit, OnDestroy {
       : `<div class="provider-popup-image provider-popup-image-fallback">${this.getInitial(provider.name)}</div>`;
     const safePhone = this.escapeHtml((provider.phone ?? '').trim() || 'N/A');
     const safeAddress = this.escapeHtml((provider.address ?? '').trim() || 'N/A');
+    const safeProviderName = this.escapeHtml(provider.name);
+    const providerNameHtml = provider.id != null
+      ? `<a class="provider-popup-name" data-provider-id="${this.escapeHtml(String(provider.id))}" href="/${this.escapeHtml(String(provider.id))}">${safeProviderName}</a>`
+      : `<strong>${safeProviderName}</strong>`;
 
     return `
       <div class="provider-popup">
         ${imageHtml}
         <div class="provider-popup-body">
-          <strong>${this.escapeHtml(provider.name)}</strong>
+          ${providerNameHtml}
           <div class="provider-popup-row provider-popup-address">
             <span class="material-icons provider-popup-icon" aria-hidden="true">location_on</span>
             <small>${safeAddress}</small>

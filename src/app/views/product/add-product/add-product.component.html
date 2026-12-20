@@ -10,12 +10,12 @@
 }
 
 <div class="card form-card">
-  <h2 class="card-title">Add New Product</h2>
+  <h2 class="card-title">{{ 'PRODUCT.ADD_NEW_PRODUCT' | translate }}</h2>
 
   <form #productForm="ngForm" (ngSubmit)="saveProduct(productForm.valid!)" class="product-form">
     <div class="form-grid">
       <div class="form-group">
-        <label for="name">Product Name</label>
+        <label for="name">{{ 'PRODUCT.PRODUCT_NAME' | translate }}</label>
         <input id="name"
                type="text"
                [(ngModel)]="newProduct.name"
@@ -26,7 +26,7 @@
       </div>
 
       <div class="form-group">
-        <label for="price">Price</label>
+        <label for="price">{{ 'PRODUCT.PRODUCT_PRICE' | translate }}</label>
         <input id="price"
                type="number"
                [(ngModel)]="productPrice"
@@ -39,7 +39,7 @@
       </div>
 
       <div class="form-group">
-        <label for="currency">Currency</label>
+        <label for="currency">{{ 'PRODUCT.PRODUCT_CURRENCY' | translate }}</label>
         <select id="currency"
                 [(ngModel)]="selectedCurrency"
                 name="selectedCurrency"
@@ -51,7 +51,7 @@
       </div>
 
       <div class="form-group">
-        <label for="stock">Stock Quantity</label>
+        <label for="stock">{{ 'PRODUCT.PRODUCT_STOCK_QUANTITY' | translate }}</label>
         <input id="stock"
                type="number"
                [(ngModel)]="newProduct.stockQuantity"
@@ -64,18 +64,18 @@
     </div>
 
     <div class="form-group">
-      <label for="description">Description</label>
+      <label for="description">{{ 'PRODUCT.PRODUCT_DESCRIPTION' | translate }}</label>
       <textarea id="description"
                 [(ngModel)]="newProduct.description"
                 name="description"
-                placeholder="Describe the product features, materials, etc..."
+                placeholder="{{ 'PRODUCT.DESCRIPTION_PLACEHOLDER' | translate }}"
                 rows="4"
                 required
                 class="form-textarea"></textarea>
     </div>
 
     <div class="form-group">
-      <label for="image">Product Images</label>
+      <label for="image">{{ 'PRODUCT.PRODUCT_IMAGE' | translate }}</label>
       <div class="file-upload-wrapper">
         <input id="image"
                type="file"
@@ -84,7 +84,7 @@
                multiple
                #fileInput
                class="file-input" />
-        <span class="file-label">Choose one or more files or drag & drop</span>
+        <span class="file-label">{{ 'PRODUCT.CHOOSE_FILE' | translate }}</span>
       </div>
       @if (selectedFiles.length > 0) {
       <p class="status-message">{{ selectedFiles.length }} image(s) selected</p>
@@ -106,7 +106,7 @@
       @if (saving()) {
       Saving...
       } @else {
-      Create Product
+      {{ 'PRODUCT.ADD_NEW_PRODUCT' | translate }}
       }
     </button>
   </form>
