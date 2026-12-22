@@ -47,6 +47,11 @@
           <mat-icon>edit</mat-icon>
           <span>{{ 'DETAILS' | translate }}</span>
         </button>
+        <button *appHasRole="[Role.Provider, Role.Admin]" mat-stroked-button
+                (click)="navigateToProductsList()">
+          <mat-icon>inventory_2</mat-icon>
+          <span>{{ 'PRODUCTS' | translate }}</span>
+        </button>
       </div>
       
       <div class="action-group main-actions">

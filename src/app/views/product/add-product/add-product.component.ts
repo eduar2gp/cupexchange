@@ -1,21 +1,27 @@
-import { Component, OnInit, signal, inject, ChangeDetectionStrategy, Input, Output, EventEmitter } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms'; // Needed for forms and ngModel
+import { Component, PLATFORM_ID, signal, inject } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ProductsService } from '../../../core/services/products.service';
 import { Product } from '../../../model/product.model'
 import { DataService } from '../../../core/services/data.service';
-import { Observable, Subscription } from 'rxjs';
+import { Observable, take } from 'rxjs';
 import { Provider } from '../../../model/provider.model';
-import { environment } from '../../../../environments/environment'
 import { TranslateModule } from '@ngx-translate/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 
 // 💡 Removed API_URL constant since the service now handles it
 
 @Component({
   selector: 'app-add-product-form-component',
   standalone: true,
-  // 💡 Removed HttpClientModule since the service is root-provided and handles HTTP
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [CommonModule, FormsModule, TranslateModule, MatButtonModule, MatCardModule,
+    MatDividerModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   templateUrl: './add-product.component.html',
   styleUrl: './add-product.component.css'
 })
@@ -23,12 +29,12 @@ export class AddProductComponent {
   // 💡 Injected the dedicated service instead of HttpClient
   private productsService = inject(ProductsService);
 
-  private providerSubscription: Subscription | undefined;
+  private platformId = inject(PLATFORM_ID);
 
   providerData$!: Observable<Provider | null>;
 
   selectedFiles: File[] = [];
-  selectedCurrency = (localStorage.getItem('MERCHANT_PRICE_CURRENCY') || 'USD').toUpperCase();
+  selectedCurrency = (isPlatformBrowser(this.platformId) ? localStorage.getItem('MERCHANT_PRICE_CURRENCY') || 'USD' : 'USD').toUpperCase();
   productPrice = 0.01;
 
   // Initial form model state
@@ -83,6 +89,7 @@ export class AddProductComponent {
    * Sends a POST request to the Spring Boot API to save a new product using the ProductsService.
    */
   saveProduct(isValid: boolean): void {
+    if (this.saving()) return;
     if (!isValid) {
       this.statusMessage.set('Please fill out all required fields.');
       this.isSuccess = false;
@@ -91,7 +98,7 @@ export class AddProductComponent {
 
     this.saving.set(true);
     this.statusMessage.set(null);
-    this.providerSubscription = this.providerData$.subscribe(
+    this.providerData$.pipe(take(1)).subscribe(
       (provider: Provider | null) => {
         if (provider && provider?.id !== undefined) {
           const payload = this.buildProductPayload();
@@ -135,21 +142,24 @@ export class AddProductComponent {
           });
         } else {
           console.warn('Provider data is null or loading.');
+          this.statusMessage.set('No provider selected. Open the provider dashboard and try again.');
+          this.isSuccess = false;
+          this.saving.set(false);
         }
       },
       (error) => {
         console.error('Error fetching provider data:', error);
+        this.statusMessage.set('Unable to load provider data. Please try again.');
+        this.isSuccess = false;
+        this.saving.set(false);
       }
     );
-  }
-
-  ngOnDestroy(): void {
-    this.providerSubscription?.unsubscribe();
   }
 
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     this.selectedFiles = Array.from(input.files ?? []);
+    input.value = '';
     if (this.selectedFiles.length > 0) {
       console.log('files selected:', this.selectedFiles.length);
     }

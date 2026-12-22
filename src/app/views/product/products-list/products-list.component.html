@@ -1,11 +1,95 @@
-<ul class="product-list" >
-  @for (product of products(); track product.id) {
-  <li class="product-item" (click)="editProduct(product)">
-    <img [src]="product.productImageUrl" alt="Product Image A" class="product-image">
-    <div class="product-details">
-      <h3 class="product-name">{{product.name}}</h3>
-      <p class="product-description"> {{product.description}} </p>
+<div class="dashboard-container">
+  <header class="dashboard-header">
+    <div class="header-title">
+      <h1>Catalog Management</h1>
+      <p>Manage your products</p>
     </div>
-  </li>
+    <div class="header-actions">
+      <div class="view-toggle" role="group" aria-label="Product layout">
+        <button mat-icon-button type="button" aria-label="Grid view" matTooltip="Grid view"
+          [class.active]="viewMode === 'grid'" [attr.aria-pressed]="viewMode === 'grid'" (click)="viewMode = 'grid'">
+          <mat-icon>grid_view</mat-icon>
+        </button>
+        <button mat-icon-button type="button" aria-label="List view" matTooltip="List view"
+          [class.active]="viewMode === 'list'" [attr.aria-pressed]="viewMode === 'list'" (click)="viewMode = 'list'">
+          <mat-icon>view_list</mat-icon>
+        </button>
+      </div>
+      @if (canAddProduct()) {
+      <button mat-flat-button color="primary" type="button" (click)="addProduct()">
+        <mat-icon>add</mat-icon> Add New Product
+      </button>
+      }
+    </div>
+  </header>
+
+  @if (deleteError()) {
+  <p class="action-error" role="alert">{{ deleteError() }}</p>
   }
-</ul>
+
+  @if (loading()) {
+  <div class="loading-container" role="status">
+    <mat-spinner diameter="50"></mat-spinner>
+    <span>Loading products...</span>
+  </div>
+  } @else if (error()) {
+  <div class="empty-state" role="alert">
+    <mat-icon>error_outline</mat-icon>
+    <p>{{ error() }}</p>
+    <button mat-stroked-button type="button" (click)="fetchProducts()">Retry</button>
+  </div>
+  } @else if (products().length) {
+  <div class="product-grid" [class.list-mode]="viewMode === 'list'">
+    @for (product of products(); track product.id) {
+    <mat-card class="product-card" appearance="outlined">
+      <div class="card-top-layout">
+        <div class="image-container">
+          @if (product.productImageUrl) {
+          <img [src]="product.productImageUrl" [alt]="product.name">
+          } @else {
+          <mat-icon aria-hidden="true">inventory_2</mat-icon>
+          }
+        </div>
+        <div class="product-header">
+          <h2 class="product-name">{{ product.name }}</h2>
+          @if (product.providerName) {
+          <p class="product-provider">{{ product.providerName }}</p>
+          }
+          @if (product.prices?.length) {
+          <span class="product-price">{{ product.prices![0].price | currency:product.prices![0].currencyCode }}</span>
+          } @else if (product.price != null) {
+          <span class="product-price">{{ product.price | currency }}</span>
+          }
+        </div>
+      </div>
+      <mat-card-content>
+        <p class="product-description">{{ product.description }}</p>
+        @if (canManageProduct(product)) {
+        <mat-card-actions align="end">
+          <button mat-icon-button color="warn" type="button" (click)="deleteProduct(product)"
+            [disabled]="product.id == null" [attr.aria-label]="'Delete ' + product.name" matTooltip="Delete">
+            <mat-icon>delete</mat-icon>
+          </button>
+          <button mat-icon-button color="primary" type="button" (click)="editProduct(product)"
+            [attr.aria-label]="'Edit ' + product.name" matTooltip="Edit">
+            <mat-icon>edit</mat-icon>
+          </button>
+        </mat-card-actions>
+        }
+      </mat-card-content>
+    </mat-card>
+    }
+  </div>
+  } @else {
+  <div class="empty-state">
+    <mat-icon>inventory_2</mat-icon>
+    <p>No products found in your catalog.</p>
+  </div>
+  }
+  @if (!loading() && !error() && totalProducts() > 0) {
+  <mat-paginator [length]="totalProducts()" [pageSize]="pageSize()" [pageIndex]="currentPage()"
+    [pageSizeOptions]="[12, 24, 48]" (page)="onPageChange($event)" showFirstLastButtons
+    aria-label="Select product page">
+  </mat-paginator>
+  }
+</div>

@@ -44,6 +44,7 @@ import { ViewProductComponent } from './views/product/view-product/view-product.
 import { ViewProviderComponent } from './views/provider/view-provider/view-provider.component';
 import { PredictionMarketCreatorComponent } from './views/prediction-market/prediction-market-creator/prediction-market-creator.component';
 import { PredictionMarketSettlementComponent } from './views/prediction-market/prediction-market-settlement/prediction-market-settlement.component';
+import { ProductListComponent } from './views/product/products-list/products-list.component';
 
 export const routes: Routes = [
    {
@@ -65,6 +66,10 @@ export const routes: Routes = [
   {
     path: 'product-details',
     component: ViewProductComponent,
+  },
+  {
+    path: 'products-list',
+    component: ProductListComponent,
   },
   {
     path: 'prediction-market-creator',

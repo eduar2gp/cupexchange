@@ -1,8 +1,6 @@
 import { Component, inject, NgZone, OnInit, signal, ViewChild } from '@angular/core';
-import { Router } from '@angular/router';
 import { DataService } from '../../../core/services/data.service';
 import { Provider } from '../../../model/provider.model';
-import { Product } from '../../../model/product.model'
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { ProvidersService } from '../../../core/services/providers.service';
@@ -11,8 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { ProductsService } from '../../../core/services/products.service';
-import { Subject, switchMap, filter, Subscription, combineLatest, startWith, forkJoin } from 'rxjs';
+import { switchMap, filter, Subscription } from 'rxjs';
 import { Province } from '../../../model/province.model'
 import { Municipality } from '../../../model/muncipality.model'
 import { MatSelectModule } from '@angular/material/select';
@@ -48,19 +45,15 @@ export class EditProviderComponent implements OnInit {
 
   @ViewChild('productForm') productForm!: NgForm;
 
-  private reloadTrigger = new Subject<void>();
-  private productsSubscription: Subscription | undefined;
+  private coverageSubscription: Subscription | undefined;
 
   // providerData$!: Observable<Provider | null>;
   selectedFile: File | null = null;
   private providersService = inject(ProvidersService);
-  private productsService = inject(ProductsService);
   private userService = inject(UserService)
   private dataService = inject(DataService)
-  private router = inject(Router);
   private ngZone = inject(NgZone);
   private sanitizer = inject(DomSanitizer);
-  productsList = signal<Product[]>([]);
   private locationWatchdog: ReturnType<typeof setTimeout> | undefined;
   public isRefreshingLocation = false;
   public locationError: string | null = null;
@@ -143,34 +136,18 @@ export class EditProviderComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadLocationData();
-    // 1. Add startWith() to the reloadTrigger stream
-    const providerAndReload$ = combineLatest([
-      this.dataService.currentProvider.pipe(
-        filter((provider): provider is Provider => provider !== null)
-      ),
-      // Use startWith() to emit an initial value on subscription, 
-      // replacing the need for this.reloadTrigger.next() at the end.
-      this.reloadTrigger.pipe(startWith(undefined))
-    ]);
-
-    this.productsSubscription = providerAndReload$.pipe(
-      switchMap(([provider]) => {
-        // Use forkJoin to fetch Products AND Coverage at the same time
-        return forkJoin({
-          products: this.productsService.getProductsByProvider(provider.id!).pipe(catchError(() => of({ content: [], page: { size: 10, number: 0, totalElements: 0, totalPages: 0 } }))),
-          coverage: this.providersService.getProvidersCoverage(provider.id!).pipe(catchError(() => of({ activeMunicipalities: [] })))
-        });
-      })
+    this.coverageSubscription = this.dataService.currentProvider.pipe(
+      filter((provider): provider is Provider => provider !== null),
+      switchMap(provider => this.providersService.getProvidersCoverage(provider.id!).pipe(
+        catchError(() => of({ activeMunicipalities: [] }))
+      ))
     ).subscribe({
-      next: (result) => {
-        this.productsList.set(result.products.content ?? []);
-        // You'll need a signal or property to store this (see step 2)
-        this.providerCoverage.set(result.coverage);
+      next: (coverage) => {
+        this.providerCoverage.set(coverage);
         this.setDisplayedLocation(this.provider());
       },
       error: (err) => {
         console.error('Error fetching provider details:', err);
-        this.productsList.set([]);
       }
     });
   }
@@ -278,34 +255,12 @@ onCountryChange(countryCode: string): void {
     }
   }
 
-  editProduct(product: Product) {
-    this.dataService.updateProduct(product)
-    this.router.navigate(['/edit-product']);
-  }
-
-  // 4. Improved deleteProduct method
-  deleteProduct(productId: number): void {
-    this.productsService.deleteProduct(productId).subscribe({
-      next: () => {
-        // Success: Notify the user and trigger the reload stream
-        console.log(`Product ${productId} deleted successfully.`);
-        // 5. CRITICAL STEP: Emit a value to the Subject to trigger the ngOnInit stream
-        this.reloadTrigger.next();
-      },
-      error: (err) => {
-        console.error('Error deleting product:', err);
-        // Handle error feedback to the user
-      }
-    });
-  }
-
   ngOnDestroy(): void {
-    this.productsSubscription?.unsubscribe();
+    this.coverageSubscription?.unsubscribe();
     if (this.locationWatchdog) {
       clearTimeout(this.locationWatchdog);
       this.locationWatchdog = undefined;
     }
-    this.reloadTrigger.complete(); // Clean up the subject
   }
 
   onFileSelected(event: any) {
@@ -480,10 +435,7 @@ onCountryChange(countryCode: string): void {
     this.mapSrc.set(this.sanitizer.bypassSecurityTrustResourceUrl(url));
   }
 
-  addProduct() {
-    this.router.navigate(['/add-product']);
-  }
-
+  
   private showToast(message: string, type: 'Success' | 'Error'): void {
     this.snackBar.open(message, 'Close', { duration: 5000, panelClass: type === 'Success' ? ['snackbar-success'] : ['snackbar-error'] });
   }

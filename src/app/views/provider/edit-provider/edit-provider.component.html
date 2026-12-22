@@ -248,41 +248,4 @@
       </div>
     </mat-card-content>
   </mat-card>
-
-  <div class="product-header">
-    <h2>Catalog Management</h2>
-    <button mat-raised-button color="primary" class="empty-cta-btn" (click)="addProduct()">
-      <mat-icon>add</mat-icon> Add New Product
-    </button>
-  </div>
-
-  <div class="product-grid">
-    @for (product of productsList(); track product.id) {
-    <mat-card class="product-card" appearance="outlined">
-      <img mat-card-image [src]="product.productImageUrl" [alt]="product.name" class="product-img">
-
-      <mat-card-content>
-        <div class="product-info">
-          <h3 class="product-title">{{product.name}}</h3>
-          <span class="product-price">{{product.price | currency}}</span>
-        </div>
-        <p class="product-desc">{{product.description}}</p>
-      </mat-card-content>
-
-      <mat-card-actions align="end">
-        <button mat-icon-button color="warn" (click)="deleteProduct(product.id!)" matTooltip="Delete">
-          <mat-icon>delete</mat-icon>
-        </button>
-        <button mat-icon-button color="primary" (click)="editProduct(product)" matTooltip="Edit">
-          <mat-icon>edit</mat-icon>
-        </button>
-      </mat-card-actions>
-    </mat-card>
-    } @empty {
-    <div class="empty-state">
-      <mat-icon>inventory_2</mat-icon>
-      <p>No products found in your catalog.</p>
-    </div>
-    }
-  </div>
 </div>

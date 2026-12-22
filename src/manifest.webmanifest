@@ -1,6 +1,6 @@
 {
-  "name": "CUP 2.0",
-  "short_name": "Cup 2.0",
+  "name": "Conexia",
+  "short_name": "Conexia",
   "display": "standalone",
   "scope": "./",
   "start_url": "./",

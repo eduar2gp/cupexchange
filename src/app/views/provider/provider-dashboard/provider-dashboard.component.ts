@@ -97,6 +97,9 @@ export class ProviderDashboardComponent implements OnInit {
   navigateToEditProvider() {
     this.router.navigate(['edit-provider'])
   }
+  navigateToProductsList() {
+    this.router.navigate(['products-list'])
+  }
   navigateToOrders() {
     this.router.navigate(['provider-orders'])
   }
